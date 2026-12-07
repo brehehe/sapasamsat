@@ -205,7 +205,7 @@ export default function SettingsIndex({ settings }: SettingsProps) {
           <div className="bg-white rounded-3xl p-5 sm:p-6 border border-zinc-200/80 shadow-xs space-y-4">
             <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
               <Bell className="w-4 h-4 text-cyan-600" />
-              Saluran Notifikasi & Outbox
+              <span>Saluran Notifikasi &amp; Outbox</span>
             </h3>
 
             <div className="space-y-3 text-xs">
@@ -269,10 +269,10 @@ export default function SettingsIndex({ settings }: SettingsProps) {
           <div className="bg-white rounded-3xl p-5 sm:p-6 border border-zinc-200/80 shadow-xs space-y-3">
             <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
               <Lock className="w-4 h-4 text-emerald-600" />
-              Kepatuhan Privasi Data Pribadi (UU No. 27 Tahun 2022)
+              <span>Kepatuhan Privasi Data Pribadi ({formData.privacy_security.pdp_compliance})</span>
             </h3>
 
-            <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-950 space-y-1">
+            <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-950 space-y-2">
               <div className="flex items-center gap-1.5 font-bold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span>Masking Data PII Aktif Secara Bawaan (Default On)</span>
@@ -280,6 +280,36 @@ export default function SettingsIndex({ settings }: SettingsProps) {
               <p className="text-[11px] text-emerald-800">
                 NIK pelapor dimasking menjadi <code>3578********0001</code> dan nomor HP menjadi <code>0812****7890</code> pada seluruh tampilan publik, log audit, dan ekspor CSV/XLSX.
               </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <label className="flex items-center gap-2 font-semibold text-emerald-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.privacy_security.masking_nik}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        privacy_security: { ...formData.privacy_security, masking_nik: e.target.checked },
+                      })
+                    }
+                    className="rounded text-emerald-600"
+                  />
+                  <span>Aktifkan Masking NIK</span>
+                </label>
+                <label className="flex items-center gap-2 font-semibold text-emerald-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.privacy_security.masking_phone}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        privacy_security: { ...formData.privacy_security, masking_phone: e.target.checked },
+                      })
+                    }
+                    className="rounded text-emerald-600"
+                  />
+                  <span>Aktifkan Masking Nomor HP</span>
+                </label>
+              </div>
             </div>
           </div>
 

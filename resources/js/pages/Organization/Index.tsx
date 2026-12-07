@@ -12,12 +12,15 @@ import {
   Globe,
   Briefcase,
   ChevronRight,
+  Plus,
+  Pencil,
 } from 'lucide-react';
 import { AppShellLayout } from '@/layouts/AppShellLayout';
 import {
   Button,
   Badge,
 } from '@/components/ui';
+import { OrganizationFormModal } from './components/OrganizationFormModal';
 
 interface OrgItem {
   id: string;
@@ -57,11 +60,34 @@ interface OrganizationProps {
   organizations: OrgItem[];
   offices: OfficeItem[];
   units: UnitItem[];
+  regions: Array<{ id: string; code: string; name: string; level: string }>;
+  canManage: boolean;
 }
 
-export default function OrganizationIndex({ organizations, offices, units }: OrganizationProps) {
+export default function OrganizationIndex({
+  organizations,
+  offices,
+  units,
+  regions,
+  canManage,
+}: OrganizationProps) {
   const [activeTab, setActiveTab] = useState<'offices' | 'orgs' | 'units'>('offices');
   const [searchFilter, setSearchFilter] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<'office' | 'unit'>('office');
+  const [editingItem, setEditingItem] = useState<any | null>(null);
+
+  const openCreateModal = (mode: 'office' | 'unit') => {
+    setModalMode(mode);
+    setEditingItem(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (mode: 'office' | 'unit', item: any) => {
+    setModalMode(mode);
+    setEditingItem(item);
+    setModalOpen(true);
+  };
 
   const filteredOffices = offices.filter(
     (off) =>
@@ -74,7 +100,7 @@ export default function OrganizationIndex({ organizations, offices, units }: Org
     <AppShellLayout title="Master Organisasi & Wilayah">
       <Head title="Master Organisasi & Kantor Samsat - SAPA Samsat" />
 
-      <div className="w-full max-w-7xl mx-auto space-y-5">
+      <div className="w-full max-w-full mx-auto space-y-5">
         {/* Header Banner */}
         <div className="bg-gradient-to-r from-[#001D4A] via-[#002B5B] to-[#004B87] rounded-3xl p-5 sm:p-6 text-white shadow-md border border-blue-900/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -92,6 +118,28 @@ export default function OrganizationIndex({ organizations, offices, units }: Org
               Integrasi entitas pembina Samsat (Polri, Bapenda, Jasa Raharja), jaringan kantor Samsat se-Jawa Timur, dan unit kerja operasional loket.
             </p>
           </div>
+          {canManage && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => openCreateModal('office')}
+                leftIcon={<Plus className="w-4 h-4" />}
+                className="bg-amber-400 hover:bg-amber-300 text-[#001D4A] border-0"
+              >
+                Tambah Kantor
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => openCreateModal('unit')}
+                leftIcon={<Plus className="w-4 h-4" />}
+                className="bg-white/15 hover:bg-white/25 text-white border-white/20"
+              >
+                Tambah Unit
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Tab Switcher */}
@@ -199,7 +247,19 @@ export default function OrganizationIndex({ organizations, offices, units }: Org
                       <Users className="w-3.5 h-3.5 text-zinc-400" />
                       {office.assignments_count} Petugas Aktif
                     </span>
-                    <span className="text-blue-700 font-semibold">{office.region_name}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-blue-700 font-semibold">{office.region_name}</span>
+                      {canManage && (
+                        <button
+                          type="button"
+                          onClick={() => openEditModal('office', office)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0074CC] font-bold transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </motion.div>
               ))}
@@ -270,6 +330,7 @@ export default function OrganizationIndex({ organizations, offices, units }: Org
                     <th className="px-4 py-3">Unit Atasan</th>
                     <th className="px-4 py-3">Petugas Bertugas</th>
                     <th className="px-4 py-3">Status</th>
+                    {canManage && <th className="px-4 py-3 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
@@ -285,10 +346,24 @@ export default function OrganizationIndex({ organizations, offices, units }: Org
                       <td className="px-4 py-3 text-zinc-500">{unit.parent_name}</td>
                       <td className="px-4 py-3 font-semibold text-zinc-800">{unit.assignments_count} Pegawai</td>
                       <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">
-                          AKTIF
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                          unit.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-700'
+                        }`}>
+                          {unit.is_active ? 'AKTIF' : 'NONAKTIF'}
                         </span>
                       </td>
+                      {canManage && (
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal('unit', unit)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0074CC] font-bold transition-colors cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -297,6 +372,16 @@ export default function OrganizationIndex({ organizations, offices, units }: Org
           </div>
         )}
       </div>
+
+      <OrganizationFormModal
+        isOpen={modalOpen}
+        mode={modalMode}
+        editingItem={editingItem}
+        regions={regions}
+        organizations={organizations}
+        units={units}
+        onClose={() => setModalOpen(false)}
+      />
     </AppShellLayout>
   );
 }

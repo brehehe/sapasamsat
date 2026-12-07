@@ -7,17 +7,67 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SettingsController extends Controller
 {
+    private const SETTINGS_FILE = 'system_settings.json';
+
     /**
      * Tampilkan Halaman Pengaturan Sistem & Konfigurasi Parameter Operasional.
      */
     public function index(Request $request): Response
     {
-        $settings = [
+        return Inertia::render('Settings/Index', [
+            'settings' => $this->loadSettings(),
+        ]);
+    }
+
+    /**
+     * Simpan pembaruan pengaturan sistem secara persisten.
+     */
+    public function update(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'operating_hours.start' => ['required', 'string', 'max:10'],
+            'operating_hours.end' => ['required', 'string', 'max:10'],
+            'operating_hours.work_days' => ['nullable', 'string', 'max:60'],
+            'sla_thresholds.level_1_percent' => ['required', 'integer', 'min:10', 'max:95'],
+            'sla_thresholds.level_2_percent' => ['required', 'integer', 'min:20', 'max:100'],
+            'sla_thresholds.escalation_target' => ['nullable', 'string', 'max:150'],
+            'notifications.whatsapp_enabled' => ['nullable', 'boolean'],
+            'notifications.email_enabled' => ['nullable', 'boolean'],
+            'notifications.in_app_enabled' => ['nullable', 'boolean'],
+            'privacy_security.masking_nik' => ['nullable', 'boolean'],
+            'privacy_security.masking_phone' => ['nullable', 'boolean'],
+            'privacy_security.audit_retention_years' => ['nullable', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        $current = $this->loadSettings();
+        $merged = array_replace_recursive($current, $validated);
+
+        Storage::disk('local')->put(
+            self::SETTINGS_FILE,
+            json_encode($merged, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+        );
+
+        return redirect()->back()->with('toast', [
+            'type' => 'success',
+            'title' => 'Pengaturan Disimpan',
+            'message' => 'Parameter konfigurasi operasional sistem berhasil diperbarui dan disimpan.',
+        ]);
+    }
+
+    /**
+     * Muat konfigurasi sistem dari berkas lokal atau nilai bawaan.
+     *
+     * @return array<string, mixed>
+     */
+    protected function loadSettings(): array
+    {
+        $defaults = [
             'app_name' => 'SAPA SAMSAT Jawa Timur',
             'app_version' => '1.2.0-PROD',
             'operating_hours' => [
@@ -44,20 +94,12 @@ class SettingsController extends Controller
             ],
         ];
 
-        return Inertia::render('Settings/Index', [
-            'settings' => $settings,
-        ]);
-    }
+        if (! Storage::disk('local')->exists(self::SETTINGS_FILE)) {
+            return $defaults;
+        }
 
-    /**
-     * Simpan pembaruan pengaturan sistem.
-     */
-    public function update(Request $request): RedirectResponse
-    {
-        return redirect()->back()->with('toast', [
-            'type' => 'success',
-            'title' => 'Pengaturan Disimpan',
-            'message' => 'Parameter konfigurasi operasional sistem berhasil diperbarui.',
-        ]);
+        $decoded = json_decode((string) Storage::disk('local')->get(self::SETTINGS_FILE), true);
+
+        return is_array($decoded) ? array_replace_recursive($defaults, $decoded) : $defaults;
     }
 }

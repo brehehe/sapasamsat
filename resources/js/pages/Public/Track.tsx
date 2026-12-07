@@ -16,6 +16,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { Button, Input, Badge, Card } from '@/components/ui';
+import { ToastAlert } from '@/components/feedback/ToastAlert';
 
 interface TimelineItem {
   stage: string;
@@ -321,6 +322,8 @@ export default function Track({
           Pelayanan Cepat, Solusi Transparan, & Perlindungan Data Terverifikasi
         </p>
       </footer>
+
+      <ToastAlert />
     </div>
   );
 }

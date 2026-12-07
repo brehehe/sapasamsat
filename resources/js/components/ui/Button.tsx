@@ -63,7 +63,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         whileHover={isDisabled ? undefined : { y: -0.5 }}
         transition={{ duration: 0.15 }}
         className={cn(
-          'inline-flex items-center justify-center font-bold tracking-normal transition-colors select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1',
+          'inline-flex items-center justify-center whitespace-nowrap font-bold tracking-normal transition-colors select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1',
           variantStyles[variant],
           sizeStyles[size],
           isDisabled && 'opacity-60 cursor-not-allowed hover:transform-none pointer-events-none',
@@ -72,12 +72,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...(props as HTMLMotionProps<'button'>)}
       >
         {isLoading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
         ) : (
-          leftIcon && <span className="shrink-0">{leftIcon}</span>
+          leftIcon && <span className="inline-flex items-center shrink-0">{leftIcon}</span>
         )}
-        {children && <span>{children}</span>}
-        {!isLoading && rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        {children && <span className="inline-flex items-center gap-1.5">{children}</span>}
+        {!isLoading && rightIcon && <span className="inline-flex items-center shrink-0">{rightIcon}</span>}
       </motion.button>
     );
   }

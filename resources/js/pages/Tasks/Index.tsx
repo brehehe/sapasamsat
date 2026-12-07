@@ -61,7 +61,7 @@ export default function TasksIndex({ tasks, currentStatus }: TasksProps) {
 
     setIsSubmitting(true);
     router.post(
-      `/tickets/${selectedTask.ticket_id}/tasks/${selectedTask.id}/resolve`,
+      `/tasks/${selectedTask.id}/resolve`,
       { resolution_note: resolutionNote.trim() },
       {
         preserveScroll: true,
@@ -91,7 +91,7 @@ export default function TasksIndex({ tasks, currentStatus }: TasksProps) {
     <AppShellLayout title="Antrean Tugas PIC">
       <Head title="Tugas PIC Instansi - SAPA Samsat" />
 
-      <div className="w-full max-w-7xl mx-auto space-y-5">
+      <div className="w-full max-w-full mx-auto space-y-5">
         {/* Header Banner */}
         <div className="bg-gradient-to-r from-[#002244] via-[#003875] to-[#004B87] rounded-3xl p-5 sm:p-6 text-white shadow-md border border-blue-900/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -279,7 +279,7 @@ export default function TasksIndex({ tasks, currentStatus }: TasksProps) {
 
           <div className="space-y-1">
             <label className="font-bold text-zinc-800 block">
-              Catatan Tindakan / Uraian Solusi *
+              Catatan Tindakan / Uraian Solusi <span className="text-red-500">*</span>
             </label>
             <Textarea
               placeholder="Jelaskan tindakan yang telah dilaksanakan (misal: Berkas cek fisik telah divalidasi dan data blokir telah dicabut)..."

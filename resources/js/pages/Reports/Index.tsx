@@ -169,7 +169,7 @@ export default function ReportsIndex({
     <AppShellLayout title="Laporan & Analisa Periodik">
       <Head title="Pusat Laporan & Ekspor - SAPA Samsat Jatim" />
 
-      <div className="w-full max-w-7xl mx-auto space-y-5">
+      <div className="w-full max-w-full mx-auto space-y-5">
         {/* Header Banner Halaman */}
         <div className="bg-gradient-to-r from-[#002244] via-[#003875] to-[#004B87] rounded-3xl p-5 sm:p-6 text-white shadow-md border border-blue-900/40 relative overflow-hidden">
           <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-10 pointer-events-none bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent" />

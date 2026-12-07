@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePage } from '@inertiajs/react';
 import { Organization } from '@/types';
 
 interface TicketTaskModalProps {
@@ -26,6 +27,8 @@ export function TicketTaskModal({
   onClose,
   onSubmit,
 }: TicketTaskModalProps) {
+  const pageErrors = (usePage().props.errors || {}) as Record<string, string>;
+
   if (!isOpen) return null;
 
   return (
@@ -38,9 +41,17 @@ export function TicketTaskModal({
           Buat penugasan spesifik untuk instansi Polri, Bapenda, atau Jasa Raharja.
         </p>
 
+        {(pageErrors.subject || pageErrors.title || pageErrors.organization_id || pageErrors.target_organization_id) && (
+          <div className="mb-3 p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+            {pageErrors.subject || pageErrors.title || pageErrors.organization_id || pageErrors.target_organization_id}
+          </div>
+        )}
+
         <div className="space-y-3 text-xs mb-5">
           <div>
-            <label className="block font-bold text-zinc-700 mb-1">Instansi Penanggung Jawab *</label>
+            <label className="block font-bold text-zinc-700 mb-1">
+              Instansi Penanggung Jawab <span className="text-red-500">*</span>
+            </label>
             <select
               value={taskOrgId}
               onChange={(e) => setTaskOrgId(e.target.value)}
@@ -55,7 +66,9 @@ export function TicketTaskModal({
           </div>
 
           <div>
-            <label className="block font-bold text-zinc-700 mb-1">Judul Sub-Task *</label>
+            <label className="block font-bold text-zinc-700 mb-1">
+              Judul Sub-Task <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
               required

@@ -3,7 +3,7 @@ import { TrendingUp, Sparkles, CheckCircle2 } from 'lucide-react';
 
 export function AnalyticsChartsSection() {
   return (
-    <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5 w-full">
+    <section className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-3.5 w-full">
       {/* Tren Aduan & Penyelesaian */}
       <div className="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-blue-100/90 hover:shadow-sm transition-all flex flex-col justify-between">
         <div>
@@ -157,7 +157,7 @@ export function AnalyticsChartsSection() {
       </div>
 
       {/* Hasil Data Mining (Insight Otomatis) */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-blue-100/90 hover:shadow-sm transition-all flex flex-col justify-between">
+      <div className="md:col-span-2 bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-blue-100/90 hover:shadow-sm transition-all flex flex-col justify-between">
         <div>
           <h4 className="text-xs font-bold text-zinc-900 mb-2 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-blue-700" />

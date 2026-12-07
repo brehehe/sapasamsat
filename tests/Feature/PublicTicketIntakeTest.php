@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Office;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 test('halaman formulir pengaduan mandiri masyarakat dapat diakses tanpa login', function () {
     $response = $this->get('/public/tickets/create');
@@ -42,6 +43,37 @@ test('masyarakat dapat mengirimkan aduan mandiri dan menghasilkan tiket berstatu
     expect($ticket->status)->toBe('OPEN');
     expect($ticket->public_number)->not->toBeEmpty();
 
+    // Verifikasi NIK & Nomor HP tersimpan dalam bentuk terenkripsi (bukan plaintext) di database
+    $rawComplainant = DB::table('complainants')
+        ->where('id', $ticket->complainant_id)
+        ->first();
+    expect($rawComplainant)->not->toBeNull();
+    expect($rawComplainant->nik_encrypted)->not->toBe('3578012345670001');
+    expect($rawComplainant->phone_encrypted)->not->toBe('081298765432');
+    expect($rawComplainant->nik_hash)->toBe(hash('sha256', '3578012345670001'));
+
+    $response->assertRedirect('/public/track?ticket_number='.$ticket->public_number);
+});
+
+test('pengaduan mandiri ke kantor yang belum memiliki PIC penempatan tetap berhasil dengan fallback owner', function () {
+    $officeWithoutAssignment = Office::where('code', 'SBY-SELATAN')->first() ?? Office::orderByDesc('code')->first();
+    $category = Category::first();
+
+    $response = $this->post('/public/tickets', [
+        'complainant_name' => 'Totiyono Nugroho',
+        'complainant_phone' => '085656629097',
+        'office_id' => $officeWithoutAssignment->id,
+        'category_id' => $category->id,
+        'nopol' => 'L13123',
+        'subject' => 'DSD',
+        'description' => 'DASD',
+        'consent' => true,
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $ticket = Ticket::where('subject', '[L13123] DSD')->latest('created_at')->first();
+    expect($ticket)->not->toBeNull();
+    expect($ticket->owner_assignment_id)->not->toBeNull();
     $response->assertRedirect('/public/track?ticket_number='.$ticket->public_number);
 });
 

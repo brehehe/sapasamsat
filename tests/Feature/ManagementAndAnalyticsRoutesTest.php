@@ -10,6 +10,30 @@ test('guest ditolak saat mengakses rute analitik dan manajemen', function () {
     $this->get('/merit-system')->assertRedirect('/login');
     $this->get('/integration')->assertRedirect('/login');
     $this->get('/settings')->assertRedirect('/login');
+    $this->get('/service-schedule')->assertRedirect('/login');
+    $this->get('/ikm')->assertRedirect('/login');
+});
+
+test('pengguna terautentikasi dapat mengakses jadwal layanan dan survei ikm', function () {
+    $user = User::where('login_id', 'ahmad.fauzi')->first();
+
+    $scheduleResponse = $this->actingAs($user)->get('/service-schedule');
+    $scheduleResponse->assertStatus(200);
+    $scheduleResponse->assertInertia(fn ($page) => $page
+        ->component('ServiceSchedule/Index')
+        ->has('offices')
+        ->has('channels')
+        ->has('serviceStandards')
+    );
+
+    $ikmResponse = $this->actingAs($user)->get('/ikm');
+    $ikmResponse->assertStatus(200);
+    $ikmResponse->assertInertia(fn ($page) => $page
+        ->component('Ikm/Index')
+        ->has('summary')
+        ->has('elements')
+        ->has('recentFeedbacks')
+    );
 });
 
 test('pengguna terautentikasi dapat mengakses dashboard analitik terpisah', function () {
@@ -106,6 +130,11 @@ test('pengguna terautentikasi dapat mengakses pengaturan sistem terpisah dan mem
         'notifications' => [
             'whatsapp_enabled' => true,
             'email_enabled' => true,
+            'in_app_enabled' => true,
+        ],
+        'privacy_security' => [
+            'masking_nik' => true,
+            'masking_phone' => true,
         ],
     ]);
 

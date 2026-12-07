@@ -230,12 +230,17 @@ class TicketController extends Controller
         $ticket = null;
         if ($search !== '') {
             $cleanSearch = strtoupper(str_replace('#', '', $search));
+            $searchHash = hash('sha256', $search);
+
             $ticket = Ticket::query()
                 ->with(['complainant', 'category', 'office', 'events.actorUser'])
-                ->where('public_number', 'ILIKE', "%{$cleanSearch}%")
-                ->orWhereHas('complainant', function ($q) use ($search) {
-                    $q->where('phone', 'ILIKE', "%{$search}%")
-                        ->orWhere('nik', 'ILIKE', "%{$search}%");
+                ->where(function ($query) use ($cleanSearch, $search, $searchHash) {
+                    $query->where('public_number', 'ILIKE', "%{$cleanSearch}%")
+                        ->orWhere('subject', 'ILIKE', "%{$search}%")
+                        ->orWhereHas('complainant', function ($q) use ($searchHash) {
+                            $q->where('phone_hash', $searchHash)
+                                ->orWhere('nik_hash', $searchHash);
+                        });
                 })
                 ->latest()
                 ->first();
@@ -382,7 +387,7 @@ class TicketController extends Controller
                 ]),
                 'comments' => $ticket->comments->sortBy('created_at')->values()->map(fn ($com) => [
                     'id' => $com->id,
-                    'type' => $com->type,
+                    'type' => strtolower((string) $com->visibility) === 'public' ? 'customer' : 'internal',
                     'body' => $com->body,
                     'author_name' => $com->authorUser?->name ?? 'Sistem',
                     'created_at' => $com->created_at->locale('id')->isoFormat('D MMM YYYY, HH:mm'),

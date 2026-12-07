@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { motion } from 'motion/react';
 import {
   FileEdit,
@@ -14,8 +14,10 @@ import {
   Lock,
   CheckCircle2,
   Search,
+  AlertCircle,
 } from 'lucide-react';
 import { Button, Input, Select, Textarea, Checkbox } from '@/components/ui';
+import { ToastAlert } from '@/components/feedback/ToastAlert';
 import { useToast } from '@/hooks/useToast';
 
 interface OfficeItem {
@@ -38,6 +40,7 @@ interface CreateTicketProps {
 
 export default function CreateTicket({ offices, categories }: CreateTicketProps) {
   const { error } = useToast();
+  const pageErrors = (usePage().props.errors || {}) as Record<string, string>;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [form, setForm] = useState({
@@ -102,10 +105,9 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
       <main className="flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6 space-y-5">
         {/* Banner Title */}
         <div className="text-center space-y-1.5 pt-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-900 border border-blue-200">
-            <FileEdit className="w-3.5 h-3.5 text-blue-700" />
-            <span>Kanal Resmi Layanan Aduan Mandiri Masyarakat</span>
-          </div>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[#0074CC]">
+            Kanal Resmi Layanan Aduan Mandiri Masyarakat
+          </p>
           <h1 className="text-2xl sm:text-3xl font-black text-[#002244] tracking-tight">
             Formulir Pengaduan & Konsultasi Samsat Jatim
           </h1>
@@ -116,6 +118,20 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
 
         {/* Form Mandiri */}
         <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-blue-100/90 space-y-6">
+          {Object.keys(pageErrors).length > 0 && (
+            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs text-red-800">
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold">Periksa kembali isian formulir Anda:</p>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  {Object.values(pageErrors).map((msg, idx) => (
+                    <li key={idx}>{msg}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
           {/* Honeypot anti-spam */}
           <input
             type="text"
@@ -137,22 +153,32 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <Input
-                label="Nama Lengkap Sesuai KTP *"
-                placeholder="Masukkan nama lengkap Anda..."
-                value={form.complainant_name}
-                onChange={(e) => setForm({ ...form, complainant_name: e.target.value })}
-                required
-              />
+              <div>
+                <label className="text-[11px] font-bold text-zinc-700 block mb-1">
+                  Nama Lengkap Sesuai KTP <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  placeholder="Masukkan nama lengkap Anda..."
+                  value={form.complainant_name}
+                  onChange={(e) => setForm({ ...form, complainant_name: e.target.value })}
+                  error={pageErrors.complainant_name}
+                  required
+                />
+              </div>
 
-              <Input
-                label="Nomor WhatsApp / HP Aktif *"
-                type="tel"
-                placeholder="Contoh: 081234567890"
-                value={form.complainant_phone}
-                onChange={(e) => setForm({ ...form, complainant_phone: e.target.value })}
-                required
-              />
+              <div>
+                <label className="text-[11px] font-bold text-zinc-700 block mb-1">
+                  Nomor WhatsApp / HP Aktif <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  type="tel"
+                  placeholder="Contoh: 081234567890"
+                  value={form.complainant_phone}
+                  onChange={(e) => setForm({ ...form, complainant_phone: e.target.value })}
+                  error={pageErrors.complainant_phone}
+                  required
+                />
+              </div>
             </div>
 
             <Input
@@ -161,6 +187,7 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
               maxLength={16}
               value={form.complainant_nik}
               onChange={(e) => setForm({ ...form, complainant_nik: e.target.value.replace(/\D/g, '') })}
+              error={pageErrors.complainant_nik}
               hint="Data NIK Anda dilindungi enkripsi sistem dan hanya digunakan untuk validasi registrasi kendaraan."
             />
           </div>
@@ -177,7 +204,7 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="text-[11px] font-bold text-zinc-700 block mb-1">
-                  Kantor Samsat Terkait *
+                  Kantor Samsat Terkait <span className="text-red-500">*</span>
                 </label>
                 <Select
                   value={form.office_id}
@@ -188,7 +215,7 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
 
               <div>
                 <label className="text-[11px] font-bold text-zinc-700 block mb-1">
-                  Kategori Layanan *
+                  Kategori Layanan <span className="text-red-500">*</span>
                 </label>
                 <Select
                   value={form.category_id}
@@ -215,23 +242,29 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
               </h2>
             </div>
 
-            <Input
-              label="Judul / Pokok Permasalahan *"
-              placeholder="Contoh: Kendala sinkronisasi data mutasi masuk di loket"
-              value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
-              required
-            />
+            <div>
+              <label className="text-[11px] font-bold text-zinc-700 block mb-1">
+                Judul / Pokok Permasalahan <span className="text-red-500">*</span>
+              </label>
+              <Input
+                placeholder="Contoh: Kendala sinkronisasi data mutasi masuk di loket"
+                value={form.subject}
+                onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                error={pageErrors.subject}
+                required
+              />
+            </div>
 
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-zinc-700 block">
-                Uraian Kronologis & Kendala yang Dialami *
+                Uraian Kronologis &amp; Kendala yang Dialami <span className="text-red-500">*</span>
               </label>
               <Textarea
                 placeholder="Jelaskan secara rinci kronologi, lokasi loket, nama petugas (jika ada), dan kendala yang dihadapi..."
                 rows={4}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
+                error={pageErrors.description}
                 required
               />
             </div>
@@ -275,6 +308,8 @@ export default function CreateTicket({ offices, categories }: CreateTicketProps)
           Pelayanan Cepat, Solusi Transparan, & Perlindungan Data Terverifikasi
         </p>
       </footer>
+
+      <ToastAlert />
     </div>
   );
 }

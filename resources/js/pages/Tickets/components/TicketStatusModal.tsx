@@ -37,7 +37,9 @@ export function TicketStatusModal({
 
         <div className="space-y-3 text-xs mb-5">
           <div>
-            <label className="block font-bold text-zinc-700 mb-1">Catatan Transisi *</label>
+            <label className="block font-bold text-zinc-700 mb-1">
+              Catatan Transisi <span className="text-red-500">*</span>
+            </label>
             <textarea
               rows={3}
               required
@@ -48,9 +50,11 @@ export function TicketStatusModal({
             />
           </div>
 
-          {targetStatus === 'resolved' && (
+          {targetStatus.toUpperCase() === 'RESOLVED' && (
             <div>
-              <label className="block font-bold text-zinc-700 mb-1">Uraian Penyelesaian Lengkap *</label>
+              <label className="block font-bold text-zinc-700 mb-1">
+                Uraian Penyelesaian Lengkap <span className="text-red-500">*</span>
+              </label>
               <textarea
                 rows={3}
                 required

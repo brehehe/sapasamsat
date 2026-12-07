@@ -96,3 +96,29 @@ test('supervisor dapat melakukan transisi status tiket', function () {
 
     $response->assertRedirect();
 });
+
+test('petugas dapat mencari status tiket berdasarkan nomor tiket atau hash hp', function () {
+    $user = User::where('login_id', 'ahmad.fauzi')->first();
+    $ticket = Ticket::latest()->first();
+
+    $response = $this->actingAs($user)->get('/tickets/status?search='.$ticket->public_number);
+    $response->assertStatus(200);
+    $response->assertInertia(fn ($page) => $page
+        ->component('Tickets/Status')
+        ->where('ticket.ticket_number', $ticket->ticket_number)
+    );
+});
+
+test('petugas dapat mengirim catatan internal dan balasan warga pada tiket', function () {
+    $user = User::where('login_id', 'ahmad.fauzi')->first();
+    $ticket = Ticket::latest()->first();
+
+    $response = $this->actingAs($user)->post("/tickets/{$ticket->id}/comments", [
+        'type' => 'internal',
+        'body' => 'Catatan tindak lanjut koordinasi loket.',
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHasNoErrors();
+    expect($ticket->comments()->where('visibility', 'INTERNAL')->where('body', 'Catatan tindak lanjut koordinasi loket.')->exists())->toBeTrue();
+});

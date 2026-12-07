@@ -6,8 +6,9 @@ export interface TicketTaskItem {
   id: string;
   title: string;
   instructions?: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'blocked' | 'cancelled';
+  status: string;
   due_at?: string;
+  resolution_note?: string;
   organization?: Organization;
   assignee?: { id: string; name: string };
   created_at: string;
@@ -50,8 +51,9 @@ export function TicketTasksPanel({
       ) : (
         <div className="space-y-3">
           {tasks.map((task) => {
-            const isCompleted = task.status === 'completed';
-            const isInProgress = task.status === 'in_progress';
+            const normalizedStatus = (task.status || '').toUpperCase();
+            const isCompleted = ['RESOLVED', 'COMPLETED', 'CANCELLED'].includes(normalizedStatus);
+            const isInProgress = normalizedStatus === 'IN_PROGRESS';
 
             return (
               <div
@@ -95,24 +97,30 @@ export function TicketTasksPanel({
                   </div>
 
                   {/* Tombol aksi sub-task */}
-                  <div className="flex items-center gap-1.5">
-                    {!isCompleted && (
-                      <button
-                        type="button"
-                        onClick={() => onUpdateStatus(task.id, 'completed')}
-                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                      >
-                        Tandai Selesai
-                      </button>
-                    )}
-                    {!isCompleted && !isInProgress && (
-                      <button
-                        type="button"
-                        onClick={() => onUpdateStatus(task.id, 'in_progress')}
-                        className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                      >
-                        Kerjakan
-                      </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isCompleted ? (
+                      <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-[11px] font-bold">
+                        Selesai ({normalizedStatus})
+                      </span>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateStatus(task.id, 'completed')}
+                          className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                        >
+                          Tandai Selesai
+                        </button>
+                        {!isInProgress && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateStatus(task.id, 'in_progress')}
+                            className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                          >
+                            Kerjakan
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

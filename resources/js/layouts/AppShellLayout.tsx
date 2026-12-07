@@ -72,13 +72,29 @@ export function AppShellLayout({ children, title }: AppShellLayoutProps) {
   const { info, success } = useToast();
 
   const user = auth?.user;
+  const userRoles = (auth as any)?.roles ?? user?.roles ?? [];
   const rawName = user?.name ?? 'Admin Pusat';
   const displayName = (rawName === 'Dr. Budi Winarno' || rawName === 'budi.winarno' || rawName === 'admin') ? 'Admin Pusat' : rawName;
-  const rawRole = user?.roles?.[0];
+  const rawRole = userRoles[0];
   const displayRole = (!rawRole || rawRole === 'super_admin' || displayName === 'Admin Pusat')
     ? 'ADMIN PUSAT'
-    : (rawRole === 'pimpinan_provinsi' ? 'PIMPINAN JATIM' : rawRole.replace('_', ' ').toUpperCase());
+    : (rawRole === 'pimpinan_provinsi' ? 'PIMPINAN JATIM' : rawRole.replace(/_/g, ' ').toUpperCase());
   const currentPath = window.location.pathname;
+
+  const hasAnyRole = (allowed: string[]) =>
+    userRoles.length === 0 || userRoles.some((r: string) => allowed.includes(r));
+
+  const canCreateTicket = hasAnyRole(['super_admin', 'admin_provinsi', 'kepala_samsat', 'admin_samsat', 'supervisor_cso', 'cso']);
+  const canViewTickets = hasAnyRole(['super_admin', 'pimpinan_provinsi', 'pimpinan_instansi', 'admin_provinsi', 'koordinator_wilayah', 'kepala_samsat', 'admin_samsat', 'supervisor_cso', 'cso', 'auditor']);
+  const canViewTasks = hasAnyRole(['super_admin', 'kepala_samsat', 'supervisor_cso', 'cso', 'pic']);
+  const canViewEscalations = hasAnyRole(['super_admin', 'pimpinan_provinsi', 'pimpinan_instansi', 'koordinator_wilayah', 'kepala_samsat', 'supervisor_cso']);
+  const canViewAnalytics = hasAnyRole(['super_admin', 'pimpinan_provinsi', 'pimpinan_instansi', 'admin_provinsi', 'koordinator_wilayah', 'kepala_samsat', 'supervisor_cso']);
+  const canViewReports = hasAnyRole(['super_admin', 'pimpinan_provinsi', 'pimpinan_instansi', 'admin_provinsi', 'koordinator_wilayah', 'kepala_samsat', 'supervisor_cso', 'auditor']);
+  const canManageOrgUsers = hasAnyRole(['super_admin', 'admin_provinsi', 'admin_samsat', 'kepala_samsat']);
+  const canViewAudit = hasAnyRole(['super_admin', 'admin_provinsi', 'auditor']);
+  const canViewIntegration = hasAnyRole(['super_admin', 'admin_provinsi', 'kepala_samsat', 'supervisor_cso', 'pic']);
+  const canManageSettings = hasAnyRole(['super_admin', 'admin_provinsi']);
+  const showManagementGroup = canViewAnalytics || canViewReports || canManageOrgUsers || canViewAudit || canViewIntegration || canManageSettings;
 
   const handleLogout = () => {
     router.post('/logout');
@@ -490,17 +506,19 @@ export function AppShellLayout({ children, title }: AppShellLayoutProps) {
               Layanan SAPA SAMSAT
             </span>
             <div className="space-y-0.5 text-xs">
-              <Link
-                href="/tickets/create"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath === '/tickets/create'
-                    ? 'bg-blue-600 font-bold text-white'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <FileEdit className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-                <span className="truncate">Buat Aduan / Konsultasi</span>
-              </Link>
+              {canCreateTicket && (
+                <Link
+                  href="/tickets/create"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath === '/tickets/create'
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <FileEdit className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+                  <span className="truncate">Buat Aduan / Konsultasi</span>
+                </Link>
+              )}
               <Link
                 href="/tickets/status"
                 className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
@@ -523,50 +541,74 @@ export function AppShellLayout({ children, title }: AppShellLayoutProps) {
                 <BookOpen className="w-3.5 h-3.5 text-blue-300 shrink-0" />
                 <span className="truncate">Basis Pengetahuan (FAQ)</span>
               </Link>
+              {canViewTickets && (
+                <Link
+                  href="/tickets"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath === '/tickets'
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+                  <span className="truncate">Layanan Samsat</span>
+                </Link>
+              )}
+              {canViewTasks && (
+                <Link
+                  href="/tasks"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath.startsWith('/tasks')
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <CheckSquare className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+                  <span className="truncate">Tugas PIC Instansi</span>
+                </Link>
+              )}
+              {canViewEscalations && (
+                <Link
+                  href="/escalations"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath.startsWith('/escalations')
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="truncate">Monitoring Eskalasi</span>
+                </Link>
+              )}
               <Link
-                href="/tickets"
+                href="/service-schedule"
                 className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath === '/tickets'
+                  currentPath.startsWith('/service-schedule')
                     ? 'bg-blue-600 font-bold text-white'
                     : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                 }`}
-              >
-                <Layers className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-                <span className="truncate">Layanan Samsat</span>
-              </Link>
-              <Link
-                href="/tasks"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/tasks')
-                    ? 'bg-blue-600 font-bold text-white'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <CheckSquare className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-                <span className="truncate">Tugas PIC Instansi</span>
-              </Link>
-              <Link
-                href="/escalations"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/escalations')
-                    ? 'bg-blue-600 font-bold text-white'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span className="truncate">Monitoring Eskalasi</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setActiveModal('jadwal')}
-                className="w-full text-left flex items-center gap-2 px-2.5 py-1.5 text-zinc-300 hover:text-white cursor-pointer rounded-lg hover:bg-white/10 transition-colors"
               >
                 <Calendar className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-                <span className="truncate">Jadwal & Info Layanan</span>
-              </button>
+                <span className="truncate">Jadwal &amp; Info Layanan</span>
+              </Link>
               <Link
-                href="/faq-survei"
-                className="flex items-center gap-2 px-2.5 py-1.5 text-zinc-300 hover:bg-white/10 hover:text-white cursor-pointer rounded-lg transition-colors"
+                href="/e-pedoman"
+                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                  currentPath.startsWith('/e-pedoman')
+                    ? 'bg-blue-600 font-bold text-white'
+                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                <span className="truncate">E-Pedoman (Flipbook)</span>
+              </Link>
+              <Link
+                href="/ikm"
+                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                  currentPath.startsWith('/ikm')
+                    ? 'bg-blue-600 font-bold text-white'
+                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                }`}
               >
                 <Smile className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span className="truncate">Survei Kepuasan (IKM)</span>
@@ -575,112 +617,141 @@ export function AppShellLayout({ children, title }: AppShellLayoutProps) {
           </div>
 
           {/* GRUP 2: Manajemen & Analitik */}
+          {showManagementGroup && (
           <div className="mb-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300/80 px-2 block mb-1.5">
-              Manajemen & Analitik
+              Manajemen &amp; Analitik
             </span>
             <div className="space-y-0.5 text-xs">
-              <Link
-                href="/analytics"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/analytics')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <BarChart2 className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-                <span className="truncate">Dashboard Analitik</span>
-              </Link>
-              <Link
-                href="/data-mining"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/data-mining')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Cpu className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-                <span className="truncate">Data Mining System</span>
-              </Link>
-              <Link
-                href="/merit-system"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/merit-system')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Award className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span className="truncate">Merit System Petugas</span>
-              </Link>
-              <Link
-                href="/reports"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/reports')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-                <span className="truncate">Laporan & Analisa</span>
-              </Link>
-              <Link
-                href="/organization"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/organization')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Building2 className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-                <span className="truncate">Master Organisasi</span>
-              </Link>
-              <Link
-                href="/admin/users"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/admin/users')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-                <span className="truncate">Manajemen Pengguna</span>
-              </Link>
-              <Link
-                href="/admin/audit-logs"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/admin/audit-logs')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="truncate">Audit Log Sistem</span>
-              </Link>
-              <Link
-                href="/integration"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/integration')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Database className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="truncate">Integrasi Data Samsat</span>
-              </Link>
-              <Link
-                href="/settings"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  currentPath.startsWith('/settings')
-                    ? 'bg-blue-600 font-bold text-white shadow-xs'
-                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Settings className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                <span className="truncate">Pengaturan Sistem</span>
-              </Link>
+              {canViewAnalytics && (
+                <>
+                  <Link
+                    href="/analytics"
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                      currentPath.startsWith('/analytics')
+                        ? 'bg-blue-600 font-bold text-white shadow-xs'
+                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <BarChart2 className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">Dashboard Analitik</span>
+                  </Link>
+                  <Link
+                    href="/data-mining"
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                      currentPath.startsWith('/data-mining')
+                        ? 'bg-blue-600 font-bold text-white shadow-xs'
+                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Cpu className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">Data Mining System</span>
+                  </Link>
+                  <Link
+                    href="/merit-system"
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                      currentPath.startsWith('/merit-system')
+                        ? 'bg-blue-600 font-bold text-white shadow-xs'
+                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Award className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span className="truncate">Merit System Petugas</span>
+                  </Link>
+                </>
+              )}
+              {canViewReports && (
+                <Link
+                  href="/reports"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath.startsWith('/reports')
+                      ? 'bg-blue-600 font-bold text-white shadow-xs'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                  <span className="truncate">Laporan &amp; Analisa</span>
+                </Link>
+              )}
+              {canManageOrgUsers && (
+                <>
+                  <Link
+                    href="/organization"
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                      currentPath.startsWith('/organization')
+                        ? 'bg-blue-600 font-bold text-white shadow-xs'
+                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">Master Organisasi</span>
+                  </Link>
+                  <Link
+                    href="/admin/users"
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                      currentPath.startsWith('/admin/users')
+                        ? 'bg-blue-600 font-bold text-white shadow-xs'
+                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">Manajemen Pengguna</span>
+                  </Link>
+                  <Link
+                    href="/admin/faqs"
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                      currentPath.startsWith('/admin/faqs')
+                        ? 'bg-blue-600 font-bold text-white shadow-xs'
+                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">Master FAQ</span>
+                  </Link>
+                </>
+              )}
+              {canViewAudit && (
+                <Link
+                  href="/admin/audit-logs"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath.startsWith('/admin/audit-logs')
+                      ? 'bg-blue-600 font-bold text-white shadow-xs'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span className="truncate">Audit Log Sistem</span>
+                </Link>
+              )}
+              {canViewIntegration && (
+                <Link
+                  href="/integration"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath.startsWith('/integration')
+                      ? 'bg-blue-600 font-bold text-white shadow-xs'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Database className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span className="truncate">Integrasi Data Samsat</span>
+                </Link>
+              )}
+              {canManageSettings && (
+                <Link
+                  href="/settings"
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors ${
+                    currentPath.startsWith('/settings')
+                      ? 'bg-blue-600 font-bold text-white shadow-xs'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Settings className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  <span className="truncate">Pengaturan Sistem</span>
+                </Link>
+              )}
             </div>
           </div>
+          )}
 
           {/* PANEL BAWAH: DATA TERINTEGRASI */}
           <div className="mt-auto pt-2.5 border-t border-blue-900/60">
@@ -870,6 +941,19 @@ export function AppShellLayout({ children, title }: AppShellLayoutProps) {
                 </Link>
 
                 <Link
+                  href="/admin/faqs"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`p-2.5 rounded-xl flex items-center gap-2 ${
+                    currentPath.startsWith('/admin/faqs')
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  <BookOpen className="w-4 h-4 text-cyan-300" />
+                  <span>Master FAQ</span>
+                </Link>
+
+                <Link
                   href="/admin/audit-logs"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`p-2.5 rounded-xl flex items-center gap-2 ${
@@ -908,17 +992,44 @@ export function AppShellLayout({ children, title }: AppShellLayoutProps) {
                   <span>Pengaturan Sistem</span>
                 </Link>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setActiveModal('jadwal');
-                  }}
-                  className="w-full text-left p-2.5 rounded-xl hover:bg-white/10 flex items-center gap-2 text-zinc-300"
+                <Link
+                  href="/e-pedoman"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`p-2.5 rounded-xl flex items-center gap-2 ${
+                    currentPath.startsWith('/e-pedoman')
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  <BookOpen className="w-4 h-4 text-cyan-300" />
+                  <span>E-Pedoman (Flipbook)</span>
+                </Link>
+
+                <Link
+                  href="/service-schedule"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`p-2.5 rounded-xl flex items-center gap-2 ${
+                    currentPath.startsWith('/service-schedule')
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10'
+                  }`}
                 >
                   <Calendar className="w-4 h-4 text-blue-300" />
-                  <span>Jadwal & Info Layanan</span>
-                </button>
+                  <span>Jadwal &amp; Info Layanan</span>
+                </Link>
+
+                <Link
+                  href="/ikm"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`p-2.5 rounded-xl flex items-center gap-2 ${
+                    currentPath.startsWith('/ikm')
+                      ? 'bg-blue-600 font-bold text-white'
+                      : 'text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  <Smile className="w-4 h-4 text-amber-300" />
+                  <span>Survei Kepuasan (IKM)</span>
+                </Link>
               </nav>
 
               <div className="mt-auto pt-6 border-t border-white/10">

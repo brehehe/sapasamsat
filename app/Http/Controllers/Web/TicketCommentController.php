@@ -27,14 +27,14 @@ class TicketCommentController extends Controller
         TicketComment::create([
             'ticket_id' => $ticket->id,
             'author_user_id' => $user->id,
-            'type' => $data['type'],
+            'visibility' => $data['visibility'],
             'body' => $data['body'],
         ]);
 
         return back()->with('toast', [
             'type' => 'success',
             'title' => 'Komentar Ditambahkan',
-            'message' => $data['type'] === 'internal'
+            'message' => $data['visibility'] === 'INTERNAL'
                 ? 'Catatan koordinasi internal berhasil disimpan.'
                 : 'Komentar balasan berhasil dicatat.',
         ]);

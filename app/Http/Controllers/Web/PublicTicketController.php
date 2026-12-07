@@ -73,7 +73,7 @@ class PublicTicketController extends Controller
         }
         RateLimiter::hit($throttleKey, 600);
 
-        // 3. Validasi ketat
+        // 3. Validasi ketat dengan pesan Bahasa Indonesia yang jelas
         $validated = $request->validate([
             'complainant_name' => ['required', 'string', 'max:100'],
             'complainant_phone' => ['required', 'string', 'min:9', 'max:18'],
@@ -81,9 +81,19 @@ class PublicTicketController extends Controller
             'office_id' => ['required', 'uuid', 'exists:offices,id'],
             'category_id' => ['required', 'uuid', 'exists:categories,id'],
             'nopol' => ['nullable', 'string', 'max:15'],
-            'subject' => ['required', 'string', 'min:5', 'max:200'],
-            'description' => ['required', 'string', 'min:15', 'max:2000'],
+            'subject' => ['required', 'string', 'min:3', 'max:200'],
+            'description' => ['required', 'string', 'min:4', 'max:2000'],
             'consent' => ['required', 'accepted'],
+        ], [
+            'complainant_name.required' => 'Nama lengkap wajib diisi.',
+            'complainant_phone.required' => 'Nomor WhatsApp / HP wajib diisi.',
+            'complainant_phone.min' => 'Nomor WhatsApp / HP minimal 9 digit.',
+            'complainant_nik.size' => 'NIK KTP harus tepat 16 digit jika diisi.',
+            'subject.required' => 'Judul / pokok permasalahan wajib diisi.',
+            'subject.min' => 'Judul / pokok permasalahan minimal 3 karakter.',
+            'description.required' => 'Uraian kronologis & kendala wajib diisi.',
+            'description.min' => 'Uraian kronologis & kendala minimal 4 karakter.',
+            'consent.accepted' => 'Anda wajib menyetujui pernyataan kebenaran data.',
         ]);
 
         $ticket = DB::transaction(function () use ($validated) {
@@ -92,7 +102,7 @@ class PublicTicketController extends Controller
             $rawNik = ! empty($validated['complainant_nik']) ? trim($validated['complainant_nik']) : null;
             $nikHash = $rawNik ? hash('sha256', $rawNik) : null;
 
-            // Simpan / dapatkan identitas pelapor terenkripsi
+            // Simpan / dapatkan identitas pelapor terenkripsi (AES-256 via Eloquent cast)
             $complainant = Complainant::firstOrCreate(
                 ['phone_hash' => $phoneHash],
                 [
@@ -104,11 +114,24 @@ class PublicTicketController extends Controller
                 ]
             );
 
+            if ($rawNik && empty($complainant->nik_encrypted)) {
+                $complainant->update([
+                    'nik_encrypted' => $rawNik,
+                    'nik_hash' => $nikHash,
+                ]);
+            }
+
             $office = Office::findOrFail($validated['office_id']);
             $ticketNumber = $this->numberGenerator->generate($office, Carbon::now());
 
-            // Tentukan PIC penempatan default kantor
-            $defaultOwner = Assignment::with('employee.user')->where('office_id', $office->id)->first();
+            // Tentukan PIC penempatan default kantor, fallback ke penugasan aktif provinsi/utama bila kantor belum memiliki PIC
+            $defaultOwner = Assignment::with('employee.user')
+                ->active()
+                ->where('office_id', $office->id)
+                ->orderByDesc('is_primary')
+                ->first()
+                ?? Assignment::with('employee.user')->active()->orderByDesc('is_primary')->first()
+                ?? Assignment::with('employee.user')->first();
             $systemUser = User::where('login_id', 'admin')->first() ?? User::first();
             $createdBy = $defaultOwner?->employee?->user?->id ?? $systemUser?->id;
 

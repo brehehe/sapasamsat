@@ -8,14 +8,19 @@ use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DataMiningController;
+use App\Http\Controllers\Web\EGuidelineController;
 use App\Http\Controllers\Web\EscalationController;
+use App\Http\Controllers\Web\FaqController;
+use App\Http\Controllers\Web\IkmSurveyController;
 use App\Http\Controllers\Web\IntegrationController;
 use App\Http\Controllers\Web\MeritController;
 use App\Http\Controllers\Web\OrganizationController;
+use App\Http\Controllers\Web\PublicHomeController;
 use App\Http\Controllers\Web\PublicTicketController;
 use App\Http\Controllers\Web\PublicTrackingController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\SatisfactionSurveyController;
+use App\Http\Controllers\Web\ServiceScheduleController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\TaskController;
 use App\Http\Controllers\Web\TicketCommentController;
@@ -31,6 +36,9 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
+// Beranda Resmi Layanan Publik SAPA Samsat
+Route::get('/', [PublicHomeController::class, 'index'])->name('home');
+
 // Auth Guest Routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -45,6 +53,7 @@ Route::prefix('public')->name('public.')->group(function () {
     Route::get('/surveys/{token}', [SatisfactionSurveyController::class, 'show'])->name('surveys.show');
     Route::post('/surveys/{token}', [SatisfactionSurveyController::class, 'submit'])->name('surveys.submit');
     Route::get('/faq', [DashboardController::class, 'faqSurvei'])->name('faq');
+    Route::post('/faq/survey', [DashboardController::class, 'submitSurvei'])->name('faq.survey.submit');
 });
 
 // Authenticated Routes
@@ -53,13 +62,21 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/assignment/switch', [AuthController::class, 'switchAssignment'])->name('assignment.switch');
 
-    // Beranda & Dashboard
-    Route::get('/', fn () => redirect()->route('dashboard'));
+    // Dashboard Internal
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Basis Pengetahuan & Survei Kepuasan (IKM)
+    // Basis Pengetahuan, Jadwal Layanan, E-Pedoman Flipbook & Survei Kepuasan (IKM)
     Route::get('/faq-survei', [DashboardController::class, 'faqSurvei'])->name('faq.survei');
+    Route::get('/service-schedule', [ServiceScheduleController::class, 'index'])->name('service.schedule');
+    Route::get('/ikm', [IkmSurveyController::class, 'index'])->name('ikm.index');
     Route::post('/survei', [DashboardController::class, 'submitSurvei'])->name('survei.submit');
+
+    Route::prefix('e-pedoman')->name('e-pedoman.')->group(function () {
+        Route::get('/', [EGuidelineController::class, 'index'])->name('index');
+        Route::post('/', [EGuidelineController::class, 'store'])->name('store');
+        Route::get('/{guideline}/pdf', [EGuidelineController::class, 'showPdf'])->name('pdf');
+        Route::delete('/{guideline}', [EGuidelineController::class, 'destroy'])->name('destroy');
+    });
 
     // Manajemen Tiket Aduan
     Route::prefix('tickets')->name('tickets.')->group(function () {
@@ -94,10 +111,22 @@ Route::middleware('auth')->group(function () {
 
     // Master Struktur Organisasi, Kantor & Unit Kerja
     Route::get('/organization', [OrganizationController::class, 'index'])->name('organization.index');
+    Route::post('/organization/offices', [OrganizationController::class, 'storeOffice'])->name('organization.offices.store');
+    Route::put('/organization/offices/{office}', [OrganizationController::class, 'updateOffice'])->name('organization.offices.update');
+    Route::post('/organization/units', [OrganizationController::class, 'storeUnit'])->name('organization.units.store');
+    Route::put('/organization/units/{unit}', [OrganizationController::class, 'updateUnit'])->name('organization.units.update');
 
     // Manajemen Pengguna & Penempatan
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle');
+        Route::get('/faqs', [FaqController::class, 'index'])->name('faqs.index');
+        Route::post('/faqs', [FaqController::class, 'store'])->name('faqs.store');
+        Route::put('/faqs/{faq}', [FaqController::class, 'update'])->name('faqs.update');
+        Route::patch('/faqs/{faq}/toggle', [FaqController::class, 'toggle'])->name('faqs.toggle');
+        Route::delete('/faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
     });
 

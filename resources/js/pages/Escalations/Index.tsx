@@ -95,7 +95,7 @@ export default function EscalationsIndex({ escalations, stats, filters }: Escala
     <AppShellLayout title="Monitoring Eskalasi & Breach">
       <Head title="Monitoring Eskalasi & Breach SLA - SAPA Samsat" />
 
-      <div className="w-full max-w-7xl mx-auto space-y-5">
+      <div className="w-full max-w-full mx-auto space-y-5">
         {/* Header Banner */}
         <div className="bg-gradient-to-r from-[#001D4A] via-[#002D62] to-[#004B87] rounded-3xl p-5 sm:p-6 text-white shadow-md border border-blue-900/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -322,21 +322,23 @@ export default function EscalationsIndex({ escalations, stats, filters }: Escala
                     <Link href={`/tickets/${item.ticket_id}`}>
                       <Button
                         variant="secondary"
-                        className="text-xs h-8 px-3 border-zinc-300 text-zinc-700 hover:bg-zinc-100 flex items-center gap-1.5"
+                        size="sm"
+                        leftIcon={<Eye className="w-3.5 h-3.5 text-blue-600" />}
+                        className="h-8 px-3 border-zinc-300 text-zinc-700 hover:bg-zinc-100"
                       >
-                        <Eye className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Detail Tiket</span>
+                        Detail Tiket
                       </Button>
                     </Link>
 
                     {item.status !== 'ACKNOWLEDGED' && (
                       <Button
+                        size="sm"
                         onClick={() => handleAcknowledge(item.id, item.ticket_number)}
                         disabled={submittingId === item.id}
-                        className="text-xs h-8 px-3 bg-[#0074CC] hover:bg-blue-700 text-white flex items-center gap-1.5"
+                        leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                        className="h-8 px-3 bg-[#0074CC] hover:bg-blue-700 text-white"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>{submittingId === item.id ? 'Memproses...' : 'Beri Atensi'}</span>
+                        {submittingId === item.id ? 'Memproses...' : 'Beri Atensi'}
                       </Button>
                     )}
                   </div>

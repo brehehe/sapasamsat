@@ -13,12 +13,16 @@ import {
   UserCheck,
   UserX,
   ShieldAlert,
+  UserPlus,
+  Pencil,
+  Power,
 } from 'lucide-react';
 import { AppShellLayout } from '@/layouts/AppShellLayout';
 import {
   Button,
   Pagination,
 } from '@/components/ui';
+import { UserFormModal } from './components/UserFormModal';
 
 interface UserItem {
   id: string;
@@ -49,6 +53,12 @@ interface UsersProps {
     suspended_users: number;
     mfa_active: number;
   };
+  canManage: boolean;
+  organizations: Array<{ id: string; code: string; name: string }>;
+  offices: Array<{ id: string; code: string; name: string }>;
+  orgUnits: Array<{ id: string; organization_id: string; code: string; name: string }>;
+  positions: Array<{ id: string; organization_id: string; name: string }>;
+  roles: Array<{ id: string; name: string; description?: string }>;
   filters: {
     role?: string;
     status?: string;
@@ -56,8 +66,34 @@ interface UsersProps {
   };
 }
 
-export default function UsersIndex({ users, stats, filters }: UsersProps) {
+export default function UsersIndex({
+  users,
+  stats,
+  canManage,
+  organizations,
+  offices,
+  orgUnits,
+  positions,
+  roles,
+  filters,
+}: UsersProps) {
   const [searchTerm, setSearchTerm] = useState(filters.search || '');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserItem | null>(null);
+
+  const openCreateModal = () => {
+    setEditingUser(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (user: UserItem) => {
+    setEditingUser(user);
+    setModalOpen(true);
+  };
+
+  const handleToggleStatus = (userId: string) => {
+    router.patch(`/admin/users/${userId}/toggle-status`, {}, { preserveScroll: true });
+  };
 
   const applySearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +118,7 @@ export default function UsersIndex({ users, stats, filters }: UsersProps) {
     <AppShellLayout title="Manajemen Pengguna">
       <Head title="Manajemen Pengguna & Penempatan - SAPA Samsat" />
 
-      <div className="w-full max-w-7xl mx-auto space-y-5">
+      <div className="w-full max-w-full mx-auto space-y-5">
         {/* Header Banner */}
         <div className="bg-gradient-to-r from-[#001D4A] via-[#002D62] to-[#004B87] rounded-3xl p-5 sm:p-6 text-white shadow-md border border-blue-900/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -100,6 +136,17 @@ export default function UsersIndex({ users, stats, filters }: UsersProps) {
               Pengelolaan akun petugas tripartit (Polri, Bapenda, Jasa Raharja), role RBAC Spatie, penempatan kantor aktif, dan keamanan MFA.
             </p>
           </div>
+          {canManage && (
+            <Button
+              variant="primary"
+              size="md"
+              onClick={openCreateModal}
+              leftIcon={<UserPlus className="w-4 h-4" />}
+              className="bg-amber-400 hover:bg-amber-300 text-[#001D4A] border-0 shrink-0"
+            >
+              Tambah Pengguna
+            </Button>
+          )}
         </div>
 
         {/* Stats Grid */}
@@ -203,12 +250,13 @@ export default function UsersIndex({ users, stats, filters }: UsersProps) {
                   <th className="px-4 py-3">Keamanan</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Terakhir Login</th>
+                  {canManage && <th className="px-4 py-3 text-right">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {users.data.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                    <td colSpan={canManage ? 8 : 7} className="px-4 py-8 text-center text-zinc-500">
                       Tidak ada data pengguna yang cocok dengan kriteria filter.
                     </td>
                   </tr>
@@ -260,6 +308,32 @@ export default function UsersIndex({ users, stats, filters }: UsersProps) {
                       <td className="px-4 py-3 text-zinc-500 text-[11px] whitespace-nowrap">
                         {user.last_login_at}
                       </td>
+                      {canManage && (
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(user)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0074CC] font-bold transition-colors cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(user.id)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                                user.status === 'ACTIVE'
+                                  ? 'bg-rose-50 hover:bg-rose-100 text-rose-700'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                              }`}
+                            >
+                              <Power className="w-3 h-3" />
+                              <span>{user.status === 'ACTIVE' ? 'Tangguhkan' : 'Aktifkan'}</span>
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -280,6 +354,17 @@ export default function UsersIndex({ users, stats, filters }: UsersProps) {
           )}
         </div>
       </div>
+
+      <UserFormModal
+        isOpen={modalOpen}
+        editingUser={editingUser}
+        organizations={organizations}
+        offices={offices}
+        orgUnits={orgUnits}
+        positions={positions}
+        roles={roles}
+        onClose={() => setModalOpen(false)}
+      />
     </AppShellLayout>
   );
 }

@@ -86,7 +86,7 @@ export default function AuditLogsIndex({ logs, stats, filters }: AuditLogsProps)
     <AppShellLayout title="Audit Log Sistem">
       <Head title="Audit Log Sistem & Kepatuhan - SAPA Samsat" />
 
-      <div className="w-full max-w-7xl mx-auto space-y-5">
+      <div className="w-full max-w-full mx-auto space-y-5">
         {/* Header Banner */}
         <div className="bg-gradient-to-r from-[#001D4A] via-[#002B5B] to-[#004080] rounded-3xl p-5 sm:p-6 text-white shadow-md border border-blue-900/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>

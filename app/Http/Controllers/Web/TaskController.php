@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\TicketEvent;
 use App\Models\TicketTask;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -68,13 +69,24 @@ class TaskController extends Controller
     public function resolve(Request $request, TicketTask $task): RedirectResponse
     {
         $validated = $request->validate([
-            'resolution_note' => ['required', 'string', 'min:5', 'max:1000'],
+            'resolution_note' => ['required', 'string', 'min:3', 'max:1000'],
+        ], [
+            'resolution_note.required' => 'Catatan tindakan / uraian solusi wajib diisi.',
+            'resolution_note.min' => 'Catatan tindakan minimal 3 karakter.',
         ]);
 
         $task->update([
             'status' => 'RESOLVED',
             'resolution_note' => trim($validated['resolution_note']),
             'resolved_at' => now(),
+        ]);
+
+        TicketEvent::create([
+            'ticket_id' => $task->ticket_id,
+            'actor_user_id' => Auth::id(),
+            'event_type' => 'task_resolved',
+            'title' => 'Sub-task Diselesaikan',
+            'notes' => 'Sub-task "'.$task->subject.'" diselesaikan: '.trim($validated['resolution_note']),
         ]);
 
         return redirect()->back()->with('toast', [

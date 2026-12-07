@@ -37,12 +37,20 @@ class StoreTicketTaskRequest extends FormRequest
             'target_organization_id' => ['required_without:organization_id', 'nullable', 'uuid', 'exists:organizations,id'],
             'organization_id' => ['required_without:target_organization_id', 'nullable', 'uuid', 'exists:organizations,id'],
             'target_org_unit_id' => ['nullable', 'uuid', 'exists:org_units,id'],
-            'subject' => ['required_without:title', 'nullable', 'string', 'min:5', 'max:255'],
-            'title' => ['required_without:subject', 'nullable', 'string', 'min:5', 'max:255'],
+            'subject' => ['required_without:title', 'nullable', 'string', 'min:3', 'max:255'],
+            'title' => ['required_without:subject', 'nullable', 'string', 'min:3', 'max:255'],
             'instruction' => ['nullable', 'string', 'max:1000'],
             'instructions' => ['nullable', 'string', 'max:1000'],
             'is_required' => ['nullable', 'boolean'],
             'assignee_assignment_id' => ['nullable', 'uuid', 'exists:assignments,id'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'subject.min' => 'Judul sub-task minimal 3 karakter.',
+            'title.min' => 'Judul sub-task minimal 3 karakter.',
         ];
     }
 }

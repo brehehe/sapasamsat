@@ -10,7 +10,17 @@ class StoreTicketCommentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('tickets.comment_internal') || $this->user()?->can('tickets.comment_public');
+        return $this->user()?->hasRole(['super_admin', 'supervisor_cso', 'cso', 'pic'])
+            || $this->user()?->can('tickets.comment_internal')
+            || $this->user()?->can('tickets.comment_public');
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('visibility') && $this->filled('type')) {
+            $visibility = strtolower((string) $this->input('type')) === 'customer' ? 'PUBLIC' : 'INTERNAL';
+            $this->merge(['visibility' => $visibility]);
+        }
     }
 
     public function rules(): array

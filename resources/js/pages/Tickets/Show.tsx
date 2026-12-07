@@ -132,7 +132,7 @@ export default function Show({ ticket, organizations }: ShowProps) {
   };
 
   const handleUpdateTaskStatus = (taskId: string, newStatus: string) => {
-    router.patch(`/tasks/${taskId}/status`, {
+    router.patch(`/tickets/${ticket.id}/tasks/${taskId}/status`, {
       status: newStatus,
     });
   };
@@ -143,6 +143,8 @@ export default function Show({ ticket, organizations }: ShowProps) {
       onSuccess: () => resetComment('body'),
     });
   };
+
+  const currentStatus = (ticket.status || '').toUpperCase();
 
   return (
     <AppShellLayout title={`Tiket #${ticket.ticket_number}`}>
@@ -161,42 +163,82 @@ export default function Show({ ticket, organizations }: ShowProps) {
 
           {/* Workflow Action Buttons */}
           <div className="flex flex-wrap items-center gap-2">
-            {ticket.status === 'open' && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => handleOpenTransition('in_progress')}
-              >
-                Mulai Penanganan (Proses)
-              </Button>
+            {(currentStatus === 'OPEN' || currentStatus === 'ASSIGNED' || currentStatus === 'REOPENED') && (
+              <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleOpenTransition('IN_PROGRESS')}
+                >
+                  Mulai Penanganan (Proses)
+                </Button>
+                {currentStatus === 'OPEN' && (
+                  <Button
+                    variant="success"
+                    size="sm"
+                    onClick={() => handleOpenTransition('RESOLVED')}
+                  >
+                    Selesaikan Langsung
+                  </Button>
+                )}
+              </>
             )}
 
-            {ticket.status === 'in_progress' && (
+            {currentStatus === 'IN_PROGRESS' && (
               <>
                 <Button
                   variant="success"
                   size="sm"
-                  onClick={() => handleOpenTransition('resolved')}
+                  onClick={() => handleOpenTransition('RESOLVED')}
                 >
-                  Selesaikan Tiket Resmi
+                  Ajukan Solusi (Resolved)
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => handleOpenTransition('pending_customer')}
+                  onClick={() => handleOpenTransition('PENDING')}
                 >
-                  Minta Konfirmasi Warga
+                  Tunda (Pending Berkas)
                 </Button>
               </>
             )}
 
-            {ticket.status === 'resolved' && (
+            {currentStatus === 'PENDING' && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => handleOpenTransition('IN_PROGRESS')}
+              >
+                Lanjutkan Penanganan
+              </Button>
+            )}
+
+            {currentStatus === 'RESOLVED' && (
+              <>
+                <Button
+                  variant="success"
+                  size="sm"
+                  onClick={() => handleOpenTransition('CLOSED')}
+                >
+                  Verifikasi &amp; Tutup Resmi (Closed)
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleOpenTransition('IN_PROGRESS')}
+                >
+                  Kembalikan ke Proses
+                </Button>
+              </>
+            )}
+
+            {currentStatus === 'CLOSED' && (
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => handleOpenTransition('closed')}
+                onClick={() => handleOpenTransition('REOPENED')}
               >
-                Tutup Tiket Resmi
+                Buka Kembali (Reopen)
               </Button>
             )}
           </div>

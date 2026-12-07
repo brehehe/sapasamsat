@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 use App\Models\AuditLog;
 use App\Models\Escalation;
+use App\Models\Faq;
+use App\Models\Office;
+use App\Models\Organization;
+use App\Models\OrgUnit;
+use App\Models\Position;
+use App\Models\Region;
 use App\Models\Ticket;
 use App\Models\User;
 
@@ -96,7 +102,6 @@ test('pengguna terautentikasi dapat mengakses manajemen pengguna', function () {
 test('pengguna terautentikasi dapat mengakses jejak audit log sistem', function () {
     $user = User::where('login_id', 'ahmad.fauzi')->first();
 
-    // Buat audit log dummy
     AuditLog::create([
         'actor_user_id' => $user->id,
         'action' => 'TEST_AUDIT_ACCESS',
@@ -115,4 +120,114 @@ test('pengguna terautentikasi dapat mengakses jejak audit log sistem', function 
         ->has('stats')
         ->has('filters')
     );
+});
+
+test('admin dapat menambah dan mengubah kantor samsat serta unit kerja', function () {
+    $admin = User::where('login_id', 'admin')->first();
+    $region = Region::first();
+    $org = Organization::first();
+
+    $createOffice = $this->actingAs($admin)->post('/organization/offices', [
+        'region_id' => $region->id,
+        'code' => 'SBY-UJI-'.uniqid(),
+        'name' => 'Samsat Uji Coba',
+        'address' => 'Jl. Uji Coba No. 1',
+        'is_active' => true,
+    ]);
+    $createOffice->assertRedirect();
+    $createOffice->assertSessionHasNoErrors();
+
+    $office = Office::where('name', 'Samsat Uji Coba')->latest('created_at')->first();
+    expect($office)->not->toBeNull();
+
+    $updateOffice = $this->actingAs($admin)->put("/organization/offices/{$office->id}", [
+        'region_id' => $region->id,
+        'code' => $office->code,
+        'name' => 'Samsat Uji Coba Diperbarui',
+        'address' => 'Jl. Uji Coba No. 2',
+        'is_active' => true,
+    ]);
+    $updateOffice->assertRedirect();
+    expect($office->fresh()->name)->toBe('Samsat Uji Coba Diperbarui');
+
+    $createUnit = $this->actingAs($admin)->post('/organization/units', [
+        'organization_id' => $org->id,
+        'code' => 'UNIT-UJI-'.uniqid(),
+        'name' => 'Unit Loket Uji',
+        'is_active' => true,
+    ]);
+    $createUnit->assertRedirect();
+    $unit = OrgUnit::where('name', 'Unit Loket Uji')->latest('created_at')->first();
+    expect($unit)->not->toBeNull();
+});
+
+test('admin dapat menambah, mengubah, dan menangguhkan pengguna', function () {
+    $admin = User::where('login_id', 'admin')->first();
+    $org = Organization::first();
+    $office = Office::first();
+    $unit = OrgUnit::first();
+    $pos = Position::first();
+    $unique = uniqid();
+
+    $createUser = $this->actingAs($admin)->post('/admin/users', [
+        'name' => 'Petugas Baru Uji',
+        'login_id' => 'petugas.uji.'.$unique,
+        'email' => "petugas.{$unique}@samsat.jatimprov.go.id",
+        'password' => 'password123',
+        'employee_ref' => 'NIP-'.$unique,
+        'organization_id' => $org->id,
+        'office_id' => $office->id,
+        'org_unit_id' => $unit->id,
+        'position_id' => $pos->id,
+        'role' => 'cso',
+    ]);
+    $createUser->assertRedirect();
+    $createUser->assertSessionHasNoErrors();
+
+    $created = User::where('login_id', 'petugas.uji.'.$unique)->first();
+    expect($created)->not->toBeNull();
+    expect($created->hasRole('cso'))->toBeTrue();
+
+    $toggle = $this->actingAs($admin)->patch("/admin/users/{$created->id}/toggle-status");
+    $toggle->assertRedirect();
+    expect($created->fresh()->status)->toBe('SUSPENDED');
+});
+
+test('admin dapat mengelola master faq dan tampil di halaman faq publik', function () {
+    $admin = User::where('login_id', 'admin')->first();
+
+    $index = $this->actingAs($admin)->get('/admin/faqs');
+    $index->assertStatus(200);
+    $index->assertInertia(fn ($page) => $page
+        ->component('Admin/Faqs/Index')
+        ->has('faqs')
+        ->has('stats')
+    );
+
+    $create = $this->actingAs($admin)->post('/admin/faqs', [
+        'category' => 'Umum',
+        'question' => 'Apakah bisa bayar pajak secara online?',
+        'answer' => 'Ya, dapat menggunakan aplikasi SIGNAL atau e-Samsat Jawa Timur.',
+        'sort_order' => 10,
+        'is_active' => true,
+    ]);
+    $create->assertRedirect();
+    $create->assertSessionHasNoErrors();
+
+    $faq = Faq::where('question', 'Apakah bisa bayar pajak secara online?')->first();
+    expect($faq)->not->toBeNull();
+
+    $update = $this->actingAs($admin)->put("/admin/faqs/{$faq->id}", [
+        'category' => 'Pajak & PKB',
+        'question' => 'Apakah bisa bayar pajak secara online?',
+        'answer' => 'Ya, gunakan aplikasi resmi SIGNAL atau Samsat Jatim.',
+        'sort_order' => 10,
+        'is_active' => true,
+    ]);
+    $update->assertRedirect();
+    expect($faq->fresh()->category)->toBe('Pajak & PKB');
+
+    $publicFaq = $this->get('/public/faq');
+    $publicFaq->assertStatus(200);
+    $publicFaq->assertSee('Apakah bisa bayar pajak secara online?');
 });

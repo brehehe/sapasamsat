@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             CategoryAndSlaSeeder::class,
             UserAndAssignmentSeeder::class,
             DemoTicketSeeder::class,
+            EGuidelineSeeder::class,
+            FaqSeeder::class,
         ]);
     }
 }

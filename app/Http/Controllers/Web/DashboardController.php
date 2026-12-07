@@ -9,6 +9,7 @@ use App\Domain\IdentityAccess\Services\ScopeResolver;
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
 use App\Models\Category;
+use App\Models\Faq;
 use App\Models\Organization;
 use App\Models\Ticket;
 use App\Models\User;
@@ -166,32 +167,23 @@ class DashboardController extends Controller
      */
     public function faqSurvei(Request $request): Response
     {
-        $faqs = [
-            [
-                'id' => 1,
-                'question' => 'Syarat bayar pajak tahunan?',
-                'answer' => "Syarat bayar pajak tahunan (pengesahan STNK) adalah:\n• STNK asli dan fotokopi.\n• KTP asli pemilik sesuai STNK dan fotokopi.\n• Bukti pembayaran tahun sebelumnya (jika ada).",
-            ],
-            [
-                'id' => 2,
-                'question' => 'Cara cek status aduan?',
-                'answer' => 'Gunakan menu Cek Status Aduan di aplikasi SAPA Samsat, lalu masukkan nomor tiket (contoh: ADN-2026-014572) atau nomor HP yang terdaftar saat membuat aduan untuk melihat progres penanganan secara real-time.',
-            ],
-            [
-                'id' => 3,
-                'question' => 'Jam layanan Samsat?',
-                'answer' => "Jam operasional loket Samsat Induk:\n• Senin - Kamis: pukul 08.00 - 15.00 WIB\n• Jumat: pukul 08.00 - 14.30 WIB\n• Sabtu: pukul 08.00 - 12.00 WIB\nLayanan Samsat Drive Thru & Corner mengikuti jadwal masing-masing wilayah.",
-            ],
-            [
-                'id' => 4,
-                'question' => 'Dokumen untuk balik nama kendaraan bermotor?',
-                'answer' => "Persyaratan Balik Nama (BBN-KB):\n• BPKB asli dan fotokopi.\n• STNK asli dan fotokopi.\n• KTP asli pemilik baru dan fotokopi.\n• Kuitansi jual beli bermeterai Rp10.000.\n• Hasil cek fisik kendaraan bermotor dari Samsat.",
-            ],
-        ];
+        $faqs = Faq::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->latest()
+            ->get(['id', 'category', 'question', 'answer'])
+            ->map(fn ($faq) => [
+                'id' => $faq->id,
+                'category' => $faq->category,
+                'question' => $faq->question,
+                'answer' => $faq->answer,
+            ])
+            ->all();
 
         return Inertia::render('Public/FaqSurvei', [
             'faqs' => $faqs,
             'defaultTab' => $request->query('tab', 'all'),
+            'isPublic' => $request->routeIs('public.faq'),
         ]);
     }
 

@@ -13,11 +13,14 @@ import {
   Send,
   MessageSquare,
   Sparkles,
+  FileEdit,
 } from 'lucide-react';
 import { AppShellLayout } from '@/layouts/AppShellLayout';
+import { ToastAlert } from '@/components/feedback/ToastAlert';
 
 interface FaqItem {
-  id: number;
+  id: string | number;
+  category?: string;
   question: string;
   answer: string;
 }
@@ -25,11 +28,12 @@ interface FaqItem {
 interface FaqSurveiProps {
   faqs: FaqItem[];
   defaultTab?: string;
+  isPublic?: boolean;
 }
 
-export default function FaqSurvei({ faqs, defaultTab = 'all' }: FaqSurveiProps) {
+export default function FaqSurvei({ faqs, defaultTab = 'all', isPublic = false }: FaqSurveiProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedFaq, setExpandedFaq] = useState<number | null>(1); // Default open first FAQ like mockup
+  const [expandedFaq, setExpandedFaq] = useState<string | number | null>(faqs[0]?.id ?? null);
 
   // Survei state
   const [rating, setRating] = useState<number>(4);
@@ -64,7 +68,7 @@ export default function FaqSurvei({ faqs, defaultTab = 'all' }: FaqSurveiProps) 
 
   const handleSubmitSurvei = (e: React.FormEvent) => {
     e.preventDefault();
-    post('/survei', {
+    post(isPublic ? '/public/faq/survey' : '/survei', {
       onSuccess: () => {
         reset('feedback');
       },
@@ -77,15 +81,15 @@ export default function FaqSurvei({ faqs, defaultTab = 'all' }: FaqSurveiProps) 
       f.answer.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  return (
-    <AppShellLayout title="FAQ & Survei Kepuasan">
+  const pageContent = (
+    <>
       <Head title="FAQ & Survei - SAPA Samsat Jatim" />
 
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Header Navigation Bar */}
         <div className="flex items-center justify-between">
           <Link
-            href="/dashboard"
+            href={isPublic ? '/' : '/dashboard'}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 bg-white px-3 py-1.5 rounded-xl border border-blue-200/80 shadow-2xs hover:bg-blue-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 text-blue-700" />
@@ -273,6 +277,57 @@ export default function FaqSurvei({ faqs, defaultTab = 'all' }: FaqSurveiProps) 
           </form>
         </div>
       </div>
+    </>
+  );
+
+  if (isPublic) {
+    return (
+      <div className="min-h-screen bg-[#EBF2FA] text-zinc-900 font-sans antialiased flex flex-col justify-between">
+        <header className="bg-gradient-to-r from-[#002244] via-[#003875] to-[#004B87] text-white shadow-md border-b border-blue-900/40">
+          <div className="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+            <Link href="/" className="flex items-center gap-3">
+              <img
+                src="/mockup/logos/logo_sapa_samsat_hd.png"
+                alt="SAPA Samsat"
+                className="h-10 w-auto object-contain"
+              />
+            </Link>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/public/tickets/create"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold text-white/90 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1.5"
+              >
+                <FileEdit className="w-3.5 h-3.5 text-amber-300" />
+                <span>Buat Aduan</span>
+              </Link>
+              <Link
+                href="/public/track"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold text-white/90 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1.5"
+              >
+                <Search className="w-3.5 h-3.5 text-cyan-300" />
+                <span>Cek Status</span>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 py-6 sm:py-8">
+          {pageContent}
+        </main>
+
+        <footer className="bg-[#001D4A] text-blue-200/90 border-t border-blue-900/60 py-4 text-center text-[11px]">
+          © 2026 SAPA Samsat Jawa Timur • Portal Layanan Pengaduan & Informasi Publik
+        </footer>
+
+        <ToastAlert />
+      </div>
+    );
+  }
+
+  return (
+    <AppShellLayout title="FAQ & Survei Kepuasan">
+      {pageContent}
     </AppShellLayout>
   );
 }
