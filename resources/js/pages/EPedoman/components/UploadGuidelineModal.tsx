@@ -194,7 +194,7 @@ export function UploadGuidelineModal({
               Ringkasan Isi Pedoman
             </label>
             <Textarea
-              rows={2}
+              rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Jelaskan cakupan prosedur atau layanan di dalam buku pedoman ini..."

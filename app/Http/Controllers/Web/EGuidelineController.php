@@ -113,10 +113,11 @@ class EGuidelineController extends Controller
             'office_id' => ['nullable', 'uuid', 'exists:offices,id'],
             'organization_id' => ['nullable', 'uuid', 'exists:organizations,id'],
             'version' => ['nullable', 'string', 'max:30'],
-            'description' => ['nullable', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', 'max:20000'],
             'pdf_file' => ['required', 'file', 'mimes:pdf', 'max:20480'],
         ], [
             'title.required' => 'Judul buku pedoman wajib diisi.',
+            'description.max' => 'Ringkasan isi pedoman maksimal 20.000 karakter.',
             'pdf_file.required' => 'Berkas PDF buku pedoman wajib diunggah.',
             'pdf_file.mimes' => 'Berkas harus berformat PDF.',
             'pdf_file.max' => 'Ukuran berkas PDF maksimal 20 MB.',
@@ -124,6 +125,11 @@ class EGuidelineController extends Controller
 
         $file = $request->file('pdf_file');
         $storedPath = $file->store('pedoman', 'local');
+        if (! is_string($storedPath) || $storedPath === '') {
+            return redirect()->back()->withErrors([
+                'pdf_file' => 'Gagal menyimpan berkas PDF ke penyimpanan server.',
+            ]);
+        }
         $originalName = $file->getClientOriginalName();
         $slug = Str::slug($validated['title']).'-'.Str::lower(Str::random(5));
 
