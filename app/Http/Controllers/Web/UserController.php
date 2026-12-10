@@ -140,6 +140,8 @@ class UserController extends Controller
             'password.min' => 'Password minimal 6 karakter.',
         ]);
 
+        $this->authorizeRoleAssignment($validated['role']);
+
         DB::transaction(function () use ($validated) {
             $employee = Employee::create([
                 'organization_id' => $validated['organization_id'],
@@ -185,6 +187,7 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $this->authorizeManage();
+        $this->authorizeTargetUser($user);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -197,6 +200,8 @@ class UserController extends Controller
             'position_id' => ['required', 'uuid', 'exists:positions,id'],
             'role' => ['required', 'string', 'exists:roles,name'],
         ]);
+
+        $this->authorizeRoleAssignment($validated['role']);
 
         DB::transaction(function () use ($validated, $user) {
             $userUpdates = [
@@ -255,6 +260,7 @@ class UserController extends Controller
     public function toggleStatus(User $user): RedirectResponse
     {
         $this->authorizeManage();
+        $this->authorizeTargetUser($user);
 
         if ($user->id === Auth::id()) {
             return redirect()->back()->with('toast', [
@@ -308,6 +314,42 @@ class UserController extends Controller
         $user = Auth::user();
         if (! $user || ! $user->hasRole(['super_admin', 'admin_provinsi', 'admin_samsat', 'kepala_samsat'])) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengelola pengguna.');
+        }
+    }
+
+    protected function authorizeRoleAssignment(string $roleName): void
+    {
+        /** @var User|null $actor */
+        $actor = Auth::user();
+        if (! $actor) {
+            abort(403);
+        }
+
+        if ($roleName === 'super_admin' && ! $actor->hasRole('super_admin')) {
+            abort(403, 'Hanya Super Admin yang dapat memberikan peran Super Admin.');
+        }
+
+        if (in_array($roleName, ['admin_provinsi', 'pimpinan_provinsi', 'auditor'], true)
+            && ! $actor->hasRole(['super_admin', 'admin_provinsi'])) {
+            abort(403, 'Anda tidak berwenang memberikan peran tingkat provinsi.');
+        }
+    }
+
+    protected function authorizeTargetUser(User $target): void
+    {
+        /** @var User|null $actor */
+        $actor = Auth::user();
+        if (! $actor) {
+            abort(403);
+        }
+
+        if ($target->hasRole('super_admin') && ! $actor->hasRole('super_admin')) {
+            abort(403, 'Hanya Super Admin yang dapat mengubah akun Super Admin.');
+        }
+
+        if ($target->hasRole(['admin_provinsi', 'pimpinan_provinsi', 'auditor'])
+            && ! $actor->hasRole(['super_admin', 'admin_provinsi'])) {
+            abort(403, 'Anda tidak berwenang mengubah akun tingkat provinsi.');
         }
     }
 }

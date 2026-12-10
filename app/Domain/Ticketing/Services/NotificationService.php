@@ -9,6 +9,7 @@ use App\Models\OutboxEvent;
 use App\Models\SatisfactionSurvey;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Support\PiiMasker;
 use Illuminate\Support\Str;
 
 class NotificationService
@@ -64,7 +65,7 @@ class NotificationService
                 'office_id' => $ticket->origin_office_id ?? $ticket->office_id,
                 'token' => Str::random(32),
                 'is_submitted' => false,
-                'respondent_name_masked' => $ticket->complainant?->name ? Str::limit($ticket->complainant->name, 20) : 'Masyarakat',
+                'respondent_name_masked' => PiiMasker::maskName($ticket->complainant?->name),
             ]
         );
 

@@ -111,7 +111,8 @@ test('petugas dapat mencari status tiket berdasarkan nomor tiket atau hash hp', 
 
 test('petugas dapat mengirim catatan internal dan balasan warga pada tiket', function () {
     $user = User::where('login_id', 'ahmad.fauzi')->first();
-    $ticket = Ticket::latest()->first();
+    $officeId = $user->assignments()->first()?->office_id;
+    $ticket = Ticket::where('origin_office_id', $officeId)->latest()->first() ?? Ticket::latest()->first();
 
     $response = $this->actingAs($user)->post("/tickets/{$ticket->id}/comments", [
         'type' => 'internal',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web;
 
+use App\Domain\IdentityAccess\Services\ScopeResolver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ticketing\StoreTicketCommentRequest;
 use App\Models\Ticket;
@@ -14,6 +15,10 @@ use Illuminate\Support\Facades\Auth;
 
 class TicketCommentController extends Controller
 {
+    public function __construct(
+        protected ScopeResolver $scopeResolver
+    ) {}
+
     /**
      * Simpan komentar atau catatan penanganan tiket.
      */
@@ -21,7 +26,15 @@ class TicketCommentController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        $ticket = Ticket::findOrFail($id);
+        $activeAssignment = $this->scopeResolver->getActiveAssignment(
+            $user,
+            $request->session()->get('active_assignment_id')
+        );
+
+        $ticket = $this->scopeResolver
+            ->applyTicketScope(Ticket::query(), $user, $activeAssignment)
+            ->findOrFail($id);
+
         $data = $request->validated();
 
         TicketComment::create([

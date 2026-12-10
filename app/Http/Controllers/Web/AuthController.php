@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -41,33 +41,38 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        $loginInput = $credentials['login'];
+        $loginInput = trim($credentials['login']);
+        $throttleKey = 'login:'.$request->ip().':'.mb_strtolower($loginInput);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            throw ValidationException::withMessages([
+                'login' => "Terlalu banyak percobaan login gagal. Silakan coba kembali dalam {$seconds} detik.",
+            ]);
+        }
+
         $user = User::query()
             ->where('login_id', $loginInput)
             ->orWhere('email', $loginInput)
-            ->when(in_array($loginInput, ['admin', 'admin.pusat', 'budi.winarno']), function ($q) {
-                $q->orWhereIn('login_id', ['admin', 'budi.winarno'])
-                    ->orWhere('email', 'admin.pusat@samsat.jatimprov.go.id')
-                    ->orWhere('email', 'budi.winarno@polda.jatim.go.id');
-            })
             ->first();
 
         $attemptSuccess = false;
         if ($user) {
-            $attemptSuccess = Auth::attempt(['email' => $user->email, 'password' => $credentials['password']], $request->boolean('remember'));
-
-            // Toleransi kemudahan demo jika user mengetik 'password' daripada 'password123'
-            if (! $attemptSuccess && $credentials['password'] === 'password' && Hash::check('password123', $user->password)) {
-                Auth::login($user, $request->boolean('remember'));
-                $attemptSuccess = true;
-            }
+            $attemptSuccess = Auth::attempt(
+                ['email' => $user->email, 'password' => $credentials['password']],
+                $request->boolean('remember')
+            );
         }
 
         if (! $user || ! $attemptSuccess) {
+            RateLimiter::hit($throttleKey, 60);
+
             throw ValidationException::withMessages([
                 'login' => 'Kombinasi identitas dan kata sandi tidak ditemukan dalam sistem.',
             ]);
         }
+
+        RateLimiter::clear($throttleKey);
 
         if (strtolower($user->status) !== 'active') {
             Auth::logout();
@@ -80,6 +85,7 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
 
         // Tentukan penempatan aktif default
         $primaryAssignment = $user->assignments()

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web;
 
+use App\Domain\IdentityAccess\Services\ScopeResolver;
 use App\Domain\Workflow\Actions\TransitionTicketAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ticketing\TransitionTicketRequest;
-use App\Models\Assignment;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +17,8 @@ use Throwable;
 class TicketTransitionController extends Controller
 {
     public function __construct(
-        protected TransitionTicketAction $transitionAction
+        protected TransitionTicketAction $transitionAction,
+        protected ScopeResolver $scopeResolver
     ) {}
 
     /**
@@ -28,23 +29,15 @@ class TicketTransitionController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        $activeAssignmentId = $request->session()->get('active_assignment_id');
-        $activeAssignment = null;
-        if ($activeAssignmentId) {
-            $activeAssignment = Assignment::active()
-                ->where('assignments.id', $activeAssignmentId)
-                ->first();
-        }
+        $activeAssignment = $this->scopeResolver->getActiveAssignment(
+            $user,
+            $request->session()->get('active_assignment_id')
+        );
 
-        if (! $activeAssignment) {
-            $activeAssignment = $user->assignments()
-                ->active()
-                ->where('is_primary', true)
-                ->first()
-                ?? $user->assignments()->active()->first();
-        }
+        $ticket = $this->scopeResolver
+            ->applyTicketScope(Ticket::query(), $user, $activeAssignment)
+            ->findOrFail($id);
 
-        $ticket = Ticket::findOrFail($id);
         $data = $request->validated();
         $targetStatus = strtoupper($data['target_status'] ?? $data['to_status'] ?? 'IN_PROGRESS');
         $notes = $data['notes'] ?? $data['reason'] ?? null;
@@ -58,7 +51,8 @@ class TicketTransitionController extends Controller
                 actorAssignment: $activeAssignment,
                 notes: $notes,
                 reasonCode: $data['reason_code'] ?? null,
-                resolutionNotes: $resolution
+                resolutionNotes: $resolution,
+                expectedVersion: isset($data['version']) ? (int) $data['version'] : null
             );
 
             return back()->with('toast', [

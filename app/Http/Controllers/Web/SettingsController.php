@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,6 +22,8 @@ class SettingsController extends Controller
      */
     public function index(Request $request): Response
     {
+        $this->authorizeManage();
+
         return Inertia::render('Settings/Index', [
             'settings' => $this->loadSettings(),
         ]);
@@ -30,6 +34,7 @@ class SettingsController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
+        $this->authorizeManage();
         $validated = $request->validate([
             'operating_hours.start' => ['required', 'string', 'max:10'],
             'operating_hours.end' => ['required', 'string', 'max:10'],
@@ -101,5 +106,14 @@ class SettingsController extends Controller
         $decoded = json_decode((string) Storage::disk('local')->get(self::SETTINGS_FILE), true);
 
         return is_array($decoded) ? array_replace_recursive($defaults, $decoded) : $defaults;
+    }
+
+    protected function authorizeManage(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        if (! $user || ! $user->hasRole(['super_admin', 'admin_provinsi', 'admin_samsat', 'kepala_samsat', 'supervisor_cso'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengelola pengaturan sistem.');
+        }
     }
 }

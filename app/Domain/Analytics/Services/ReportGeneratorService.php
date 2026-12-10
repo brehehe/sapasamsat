@@ -32,10 +32,7 @@ class ReportGeneratorService
 
         [$startDate, $endDate, $periodLabel] = $this->resolveDateRange($periodType, $filters, $now);
 
-        $baseQuery = Ticket::query();
-        if ($activeAssignment) {
-            $baseQuery = $this->scopeResolver->applyTicketScope($baseQuery, $user, $activeAssignment);
-        }
+        $baseQuery = $this->scopeResolver->applyTicketScope(Ticket::query(), $user, $activeAssignment);
 
         // Filter rentang tanggal
         $query = (clone $baseQuery)
@@ -72,9 +69,7 @@ class ReportGeneratorService
         $categoryBreakdown = Category::query()
             ->withCount(['tickets as ticket_count' => function ($q) use ($startDate, $endDate, $user, $activeAssignment) {
                 $q->whereBetween('created_at', [$startDate->copy()->startOfDay()->utc(), $endDate->copy()->endOfDay()->utc()]);
-                if ($activeAssignment) {
-                    $this->scopeResolver->applyTicketScope($q, $user, $activeAssignment);
-                }
+                $this->scopeResolver->applyTicketScope($q, $user, $activeAssignment);
             }])
             ->orderByDesc('ticket_count')
             ->limit(6)
@@ -131,9 +126,7 @@ class ReportGeneratorService
             ->with(['complainant', 'category:id,name', 'office:id,name'])
             ->whereBetween('created_at', [$startDate->copy()->startOfDay()->utc(), $endDate->copy()->endOfDay()->utc()]);
 
-        if ($activeAssignment) {
-            $query = $this->scopeResolver->applyTicketScope($query, $user, $activeAssignment);
-        }
+        $query = $this->scopeResolver->applyTicketScope($query, $user, $activeAssignment);
 
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -197,14 +190,14 @@ class ReportGeneratorService
 
                 fputcsv($handle, [
                     $counter++,
-                    $ticket->ticket_number,
+                    $this->sanitizeCsvCell((string) $ticket->ticket_number),
                     $ticket->created_at->setTimezone('Asia/Jakarta')->isoFormat('D MMMM Y, HH:mm'),
-                    PiiMasker::maskName($ticket->complainant?->name),
-                    PiiMasker::maskNik($ticket->complainant?->nik),
-                    PiiMasker::maskPhone($ticket->complainant?->phone),
-                    $ticket->category?->name ?? '-',
-                    $ticket->office?->name ?? '-',
-                    $ticket->title,
+                    $this->sanitizeCsvCell(PiiMasker::maskName($ticket->complainant?->name)),
+                    $this->sanitizeCsvCell(PiiMasker::maskNik($ticket->complainant?->nik)),
+                    $this->sanitizeCsvCell(PiiMasker::maskPhone($ticket->complainant?->phone)),
+                    $this->sanitizeCsvCell((string) ($ticket->category?->name ?? '-')),
+                    $this->sanitizeCsvCell((string) ($ticket->office?->name ?? '-')),
+                    $this->sanitizeCsvCell((string) $ticket->title),
                     strtoupper((string) $ticket->priority),
                     $statusLabel,
                     $slaStatus,
@@ -236,7 +229,8 @@ class ReportGeneratorService
             default => 'Laporan Bulanan Evaluasi Pelayanan SAPA Samsat Jawa Timur',
         };
 
-        $officeName = $activeAssignment?->office?->name ?? 'Pemerintah Provinsi Jawa Timur (Wilayah Seluruh Samsat)';
+        $reportTitle = htmlspecialchars($reportTitle, ENT_QUOTES, 'UTF-8');
+        $officeName = htmlspecialchars($activeAssignment?->office?->name ?? 'Pemerintah Provinsi Jawa Timur (Wilayah Seluruh Samsat)', ENT_QUOTES, 'UTF-8');
         $printDate = Carbon::now('Asia/Jakarta')->isoFormat('dddd, D MMMM Y HH:mm').' WIB';
 
         $categoryRows = '';
@@ -508,5 +502,17 @@ HTML;
                 'Bulan '.$now->locale('id')->isoFormat('MMMM Y'),
             ],
         };
+    }
+
+    /**
+     * Cegah CSV Formula Injection saat file dibuka di Excel/LibreOffice.
+     */
+    protected function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

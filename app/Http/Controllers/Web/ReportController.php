@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Domain\Analytics\Services\ReportGeneratorService;
+use App\Domain\IdentityAccess\Services\ScopeResolver;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateReportJob;
 use App\Models\Assignment;
@@ -24,7 +25,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class ReportController extends Controller
 {
     public function __construct(
-        protected ReportGeneratorService $reportGenerator
+        protected ReportGeneratorService $reportGenerator,
+        protected ScopeResolver $scopeResolver
     ) {}
 
     /**
@@ -185,23 +187,9 @@ class ReportController extends Controller
      */
     protected function resolveActiveAssignment(Request $request, User $user): ?Assignment
     {
-        $activeAssignmentId = $request->session()->get('active_assignment_id');
-        if ($activeAssignmentId) {
-            $assignment = Assignment::with(['office', 'position', 'orgUnit'])
-                ->active()
-                ->where('assignments.id', $activeAssignmentId)
-                ->first();
-
-            if ($assignment) {
-                return $assignment;
-            }
-        }
-
-        return $user->assignments()
-            ->with(['office', 'position', 'orgUnit'])
-            ->active()
-            ->where('is_primary', true)
-            ->first()
-            ?? $user->assignments()->with(['office', 'position', 'orgUnit'])->active()->first();
+        return $this->scopeResolver->getActiveAssignment(
+            $user,
+            $request->session()->get('active_assignment_id')
+        );
     }
 }

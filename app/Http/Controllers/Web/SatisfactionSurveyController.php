@@ -45,6 +45,14 @@ class SatisfactionSurveyController extends Controller
     {
         $survey = SatisfactionSurvey::where('token', $token)->firstOrFail();
 
+        if ($survey->is_submitted) {
+            return redirect()->back()->with('toast', [
+                'type' => 'warning',
+                'title' => 'Survei Sudah Diisi',
+                'message' => 'Penilaian survei untuk tiket ini sudah pernah dikirimkan sebelumnya.',
+            ]);
+        }
+
         $validated = $request->validate([
             'speed_score' => ['required', 'integer', 'min:1', 'max:5'],
             'access_score' => ['required', 'integer', 'min:1', 'max:5'],

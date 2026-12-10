@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\IdentityAccess\Services\ScopeResolver;
 use App\Domain\Sla\SlaCycleManager;
 use App\Domain\Ticketing\Services\TicketNumberGenerator;
 use App\Domain\Workflow\Actions\TransitionTicketAction;
@@ -26,6 +27,7 @@ class TicketApiController extends Controller
         protected TicketNumberGenerator $numberGenerator,
         protected SlaCycleManager $slaCycleManager,
         protected TransitionTicketAction $transitionAction,
+        protected ScopeResolver $scopeResolver,
     ) {}
 
     /**
@@ -148,11 +150,21 @@ class TicketApiController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
-        $activeAssignment = $user?->assignments()
-            ->active()
-            ->where('is_primary', true)
-            ->first()
-            ?? $user?->assignments()->active()->first();
+        $activeAssignment = $this->scopeResolver->getActiveAssignment($user);
+
+        $hasAccess = $this->scopeResolver
+            ->applyTicketScope(Ticket::query(), $user, $activeAssignment)
+            ->whereKey($ticket->id)
+            ->exists();
+
+        if (! $hasAccess) {
+            return response()->json([
+                'error' => [
+                    'code' => 'FORBIDDEN',
+                    'message' => 'Anda tidak memiliki akses ke tiket ini.',
+                ],
+            ], 403);
+        }
 
         try {
             $updatedTicket = $this->transitionAction->execute(
@@ -198,6 +210,24 @@ class TicketApiController extends Controller
      */
     public function show(Ticket $ticket): JsonResponse
     {
+        /** @var User $user */
+        $user = Auth::user();
+        $activeAssignment = $this->scopeResolver->getActiveAssignment($user);
+
+        $hasAccess = $this->scopeResolver
+            ->applyTicketScope(Ticket::query(), $user, $activeAssignment)
+            ->whereKey($ticket->id)
+            ->exists();
+
+        if (! $hasAccess) {
+            return response()->json([
+                'error' => [
+                    'code' => 'FORBIDDEN',
+                    'message' => 'Anda tidak memiliki akses ke tiket ini.',
+                ],
+            ], 403);
+        }
+
         $ticket->load(['complainant', 'category', 'office', 'tasks.organization']);
 
         return response()->json([

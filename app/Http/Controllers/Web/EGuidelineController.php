@@ -160,10 +160,11 @@ class EGuidelineController extends Controller
 
         $path = Storage::disk('local')->path($guideline->file_path);
         $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+        $safeFilename = preg_replace('/[^A-Za-z0-9._-]/', '_', basename((string) $guideline->file_name)) ?: 'pedoman.pdf';
 
         return response()->file($path, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => $disposition.'; filename="'.$guideline->file_name.'"',
+            'Content-Disposition' => $disposition.'; filename="'.$safeFilename.'"',
         ]);
     }
 

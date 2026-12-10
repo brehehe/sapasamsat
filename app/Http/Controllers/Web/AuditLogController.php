@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,6 +19,11 @@ class AuditLogController extends Controller
      */
     public function index(Request $request): Response
     {
+        /** @var User|null $authUser */
+        $authUser = Auth::user();
+        if (! $authUser || ! $authUser->hasRole(['super_admin', 'admin_provinsi', 'admin_samsat', 'kepala_samsat', 'supervisor_cso'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat jejak audit log.');
+        }
         $actionFilter = $request->query('action');
         $resourceFilter = $request->query('resource_type');
         $outcomeFilter = $request->query('outcome');

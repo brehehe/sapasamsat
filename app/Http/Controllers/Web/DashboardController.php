@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Web;
 use App\Domain\Analytics\Services\MeritCalculatorService;
 use App\Domain\IdentityAccess\Services\ScopeResolver;
 use App\Http\Controllers\Controller;
-use App\Models\Assignment;
 use App\Models\Category;
 use App\Models\Faq;
 use App\Models\Organization;
@@ -34,30 +33,13 @@ class DashboardController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        $activeAssignment = null;
-
-        $activeAssignmentId = $request->session()->get('active_assignment_id');
-        if ($activeAssignmentId) {
-            $activeAssignment = Assignment::with(['office', 'position', 'orgUnit'])
-                ->active()
-                ->where('assignments.id', $activeAssignmentId)
-                ->first();
-        }
-
-        if (! $activeAssignment) {
-            $activeAssignment = $user->assignments()
-                ->with(['office', 'position', 'orgUnit'])
-                ->active()
-                ->where('is_primary', true)
-                ->first()
-                ?? $user->assignments()->with(['office', 'position', 'orgUnit'])->active()->first();
-        }
+        $activeAssignment = $this->scopeResolver->getActiveAssignment(
+            $user,
+            $request->session()->get('active_assignment_id')
+        );
 
         // Terapkan scope query tiket
-        $baseQuery = Ticket::query();
-        if ($activeAssignment) {
-            $baseQuery = $this->scopeResolver->applyTicketScope($baseQuery, $user, $activeAssignment);
-        }
+        $baseQuery = $this->scopeResolver->applyTicketScope(Ticket::query(), $user, $activeAssignment);
 
         $now = Carbon::now();
 

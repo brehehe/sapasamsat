@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web;
 
+use App\Domain\IdentityAccess\Services\ScopeResolver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ticketing\StoreTicketTaskRequest;
 use App\Models\OrgUnit;
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\DB;
 
 class TicketTaskController extends Controller
 {
+    public function __construct(
+        protected ScopeResolver $scopeResolver
+    ) {}
+
     /**
      * Tambahkan sub-task instansi (Polri, Bapenda, Jasa Raharja) ke dalam tiket.
      */
@@ -25,7 +30,13 @@ class TicketTaskController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        $ticket = Ticket::findOrFail($id);
+        $activeAssignment = $this->scopeResolver->getActiveAssignment(
+            $user,
+            $request->session()->get('active_assignment_id')
+        );
+        $ticket = $this->scopeResolver
+            ->applyTicketScope(Ticket::query(), $user, $activeAssignment)
+            ->findOrFail($id);
         $data = $request->validated();
 
         DB::transaction(function () use ($data, $ticket, $user) {
@@ -72,7 +83,13 @@ class TicketTaskController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
-        $ticket = Ticket::findOrFail($id);
+        $activeAssignment = $this->scopeResolver->getActiveAssignment(
+            $user,
+            $request->session()->get('active_assignment_id')
+        );
+        $ticket = $this->scopeResolver
+            ->applyTicketScope(Ticket::query(), $user, $activeAssignment)
+            ->findOrFail($id);
         $task = TicketTask::where('ticket_id', $ticket->id)->findOrFail($taskId);
 
         DB::transaction(function () use ($task, $validated, $user, $ticket) {

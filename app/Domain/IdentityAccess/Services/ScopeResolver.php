@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\IdentityAccess\Services;
 
 use App\Models\Assignment;
+use App\Models\Office;
 use App\Models\RoleGrant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,9 +54,11 @@ class ScopeResolver
         }
 
         $grants = $this->getActiveRoleGrants($user);
-        if ($grants->isEmpty()) {
-            // Default to own tickets if no grants
-            return $query->where('created_by', $user->id);
+        if ($grants->isEmpty() && ! $activeAssignment) {
+            // Default to own non-restricted tickets if no grants and no active assignment
+            return $query
+                ->where('sensitivity', '!=', 'RESTRICTED')
+                ->where('created_by', $user->id);
         }
 
         $hasProvinceScope = false;
@@ -81,7 +84,7 @@ class ScopeResolver
         }
 
         if ($hasProvinceScope) {
-            return $query;
+            return $query->where('sensitivity', '!=', 'RESTRICTED');
         }
 
         if ($activeAssignment) {
@@ -92,24 +95,40 @@ class ScopeResolver
             }
         }
 
+        $regionIds = array_unique(array_filter($regionIds));
+        if (! empty($regionIds)) {
+            $regionOfficeIds = Office::whereIn('region_id', $regionIds)->pluck('id')->all();
+            $officeIds = array_merge($officeIds, $regionOfficeIds);
+        }
+
         $officeIds = array_unique(array_filter($officeIds));
         $orgUnitIds = array_unique(array_filter($orgUnitIds));
+        $organizationIds = array_unique(array_filter($organizationIds));
 
-        return $query->where(function (Builder $q) use ($user, $officeIds, $orgUnitIds) {
-            // CSO or office scope
-            if (! empty($officeIds)) {
-                $q->orWhereIn('origin_office_id', $officeIds);
-            }
+        return $query
+            ->where('sensitivity', '!=', 'RESTRICTED')
+            ->where(function (Builder $q) use ($user, $officeIds, $orgUnitIds, $organizationIds) {
+                // CSO or office scope
+                if (! empty($officeIds)) {
+                    $q->orWhereIn('origin_office_id', $officeIds);
+                }
 
-            // PIC sub-tasks scope
-            if (! empty($orgUnitIds)) {
-                $q->orWhereHas('tasks', function (Builder $tq) use ($orgUnitIds) {
-                    $tq->whereIn('target_org_unit_id', $orgUnitIds);
-                });
-            }
+                // PIC sub-tasks scope
+                if (! empty($orgUnitIds) || ! empty($organizationIds)) {
+                    $q->orWhereHas('tasks', function (Builder $tq) use ($orgUnitIds, $organizationIds) {
+                        $tq->where(function (Builder $sub) use ($orgUnitIds, $organizationIds) {
+                            if (! empty($orgUnitIds)) {
+                                $sub->orWhereIn('target_org_unit_id', $orgUnitIds);
+                            }
+                            if (! empty($organizationIds)) {
+                                $sub->orWhereIn('target_organization_id', $organizationIds);
+                            }
+                        });
+                    });
+                }
 
-            // Creator or direct owner
-            $q->orWhere('created_by', $user->id);
-        });
+                // Creator or direct owner
+                $q->orWhere('created_by', $user->id);
+            });
     }
 }

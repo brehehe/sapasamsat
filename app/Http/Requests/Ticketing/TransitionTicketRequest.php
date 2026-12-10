@@ -10,7 +10,14 @@ class TransitionTicketRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('tickets.read') ?? true;
+        $user = $this->user();
+        if (! $user) {
+            return false;
+        }
+
+        return $user->can('tickets.transition')
+            || $user->can('tickets.update')
+            || $user->hasRole(['super_admin', 'admin_provinsi', 'admin_samsat', 'kepala_samsat', 'supervisor_cso', 'cso', 'pic']);
     }
 
     public function rules(): array
